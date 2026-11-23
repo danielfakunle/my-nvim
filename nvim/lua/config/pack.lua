@@ -14,6 +14,7 @@ vim.api.nvim_create_autocmd('PackChanged', {
   end,
 })
 
+-- confirm = false: install new plugins without the confirmation prompt.
 vim.pack.add({
   'https://github.com/nvim-mini/mini.nvim',
-})
+}, { confirm = false })
