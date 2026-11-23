@@ -1,0 +1,57 @@
+local expect = MiniTest.expect
+local child = require('tests.helpers').new_config_neovim()
+
+local lockfile = 'nvim/nvim-pack-lock.json'
+
+-- A module of each plugin that proves it's on the runtimepath. Every plugin must be listed here.
+local plugin_modules = {
+  ['mini.nvim'] = 'mini.bracketed',
+}
+
+before_each(function() child.setup() end)
+
+teardown(function() child.stop() end)
+
+describe('startup', function()
+  it('raises no errors and leaves no messages', function()
+    expect.equality(child.v.errmsg, '')
+    expect.equality(child.cmd_capture('messages'), '')
+  end)
+
+  it('uses the built-in catppuccin colorscheme', function() expect.equality(child.g.colors_name, 'catppuccin') end)
+
+  it('activates every plugin at its locked revision', function()
+    local locked = vim.json.decode(table.concat(vim.fn.readfile(lockfile), '\n')).plugins
+    local packs = child.lua_get('vim.pack.get()')
+
+    local names = {}
+    for _, pack in ipairs(packs) do
+      names[#names + 1] = pack.spec.name
+      expect.equality(pack.active, true)
+      expect.equality(pack.rev, locked[pack.spec.name].rev)
+    end
+    table.sort(names)
+
+    local locked_names = vim.tbl_keys(locked)
+    table.sort(locked_names)
+    expect.equality(names, locked_names)
+  end)
+
+  it('can require every plugin', function()
+    local names = vim.tbl_map(function(pack) return pack.spec.name end, child.lua_get('vim.pack.get()'))
+    table.sort(names)
+    local listed = vim.tbl_keys(plugin_modules)
+    table.sort(listed)
+    expect.equality(names, listed)
+
+    for _, module in pairs(plugin_modules) do
+      expect.equality(child.lua_get('pcall(require, ...)', { module }), true)
+    end
+  end)
+
+  it('leaves the lockfile unchanged', function()
+    local before = vim.fn.readfile(lockfile)
+    child.setup()
+    expect.equality(vim.fn.readfile(lockfile), before)
+  end)
+end)

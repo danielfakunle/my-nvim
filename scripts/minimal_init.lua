@@ -1,5 +1,6 @@
 -- Make the checkout available to both the test runner and child Neovim processes.
 vim.opt.runtimepath:prepend(vim.fn.getcwd())
+dofile('scripts/env.lua')
 
 if #vim.api.nvim_list_uis() == 0 then
   vim.opt.runtimepath:append('deps/mini.nvim')

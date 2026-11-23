@@ -13,4 +13,17 @@ function M.new_clean_neovim()
   return child
 end
 
+-- A child that has sourced the real config, with plugins from deps/xdg (see `make install_pack`).
+function M.new_config_neovim()
+  local child = M.new_clean_neovim()
+  local clean_setup = child.setup
+
+  child.setup = function()
+    clean_setup()
+    child.cmd('luafile nvim/init.lua')
+  end
+
+  return child
+end
+
 return M

@@ -6,6 +6,7 @@ Personal Neovim config (Neovim 0.12, Lua) with a mini.test harness.
 
 - `nvim/` is the config itself, not a plugin `lua/` tree. `~/.config/nvim` symlinks to it, so every edit is live in the user's real editor.
 - `deps/mini.nvim` is a gitignored clone used only by the test runner and as LuaLS library. Treat it as read-only vendor code; `make install` creates it, `make clean` deletes it.
+- `deps/xdg/` is the tests' isolated XDG tree: plugins installed from `nvim/nvim-pack-lock.json`, with `config/nvim` symlinked to `nvim/`. `make install_pack` (part of `make install`, needs the network) builds it; tests never touch the network and fail fast without it.
 
 ## Commands
 
@@ -20,7 +21,8 @@ Run from the repo root (test paths resolve against cwd).
 ## Tests
 
 - Files must match `tests/**/test_*.lua`; busted-style `describe`/`it`/`before_each` come from mini.test's emulation.
-- Each test drives a child Neovim from `tests/helpers.lua` (`new_clean_neovim()`), started `--clean -u scripts/minimal_init.lua`. The child does not load `nvim/init.lua`: a test of the config sources it into the child explicitly.
+- Each test drives a child Neovim from `tests/helpers.lua`, started `--clean -u scripts/minimal_init.lua` (which applies `scripts/env.lua`: XDG vars, config on 'runtimepath', `deps/xdg` on 'packpath'). `new_clean_neovim()` loads nothing else; `new_config_neovim()` also sources `nvim/init.lua`. Feature tests go in `tests/test_<feature>.lua` and check wiring, not plugin behaviour.
+- Every plugin needs an entry in `plugin_modules` in `tests/test_startup.lua`.
 - `scripts/minimal_init.lua` sets up mini.test only in the headless parent (no UIs attached); the child gets just the runtimepath.
 
 ## Style
