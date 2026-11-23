@@ -1,11 +1,16 @@
 local expect = MiniTest.expect
-local child = require('tests.helpers').new_clean_neovim()
+local helpers = require('tests.helpers')
+local child = helpers.new_clean_neovim()
+local config = helpers.new_config_neovim()
 
-before_each(function() child.setup() end)
-
-teardown(function() child.stop() end)
+teardown(function()
+  child.stop()
+  config.stop()
+end)
 
 describe('pack', function()
+  before_each(function() child.setup() end)
+
   it('installs plugins without asking for confirmation', function()
     -- Record each vim.pack.add() call's options, then source the config.
     child.lua([[
@@ -24,5 +29,61 @@ describe('pack', function()
       expect.equality(type(opts), 'table')
       expect.equality(opts.confirm, false)
     end
+  end)
+end)
+
+describe('pack commands', function()
+  before_each(function()
+    config.setup()
+    -- Replace the vim.pack functions with recorders so no command touches the network or the disk.
+    config.lua([[
+      _G.calls = {}
+      for _, fn in ipairs({ 'update', 'del' }) do
+        vim.pack[fn] = function(names, opts) table.insert(_G.calls, { fn = fn, names = names, opts = opts }) end
+      end
+    ]])
+  end)
+
+  local function calls() return config.lua_get('_G.calls') end
+
+  it('updates every plugin, or the named ones', function()
+    config.cmd('PackUpdate')
+    config.cmd('PackUpdate mini.nvim')
+    expect.equality(calls(), { { fn = 'update' }, { fn = 'update', names = { 'mini.nvim' } } })
+  end)
+
+  it('completes plugin names for PackUpdate', function()
+    expect.equality(config.fn.getcompletion('PackUpdate mi', 'cmdline'), { 'mini.nvim' })
+    expect.equality(config.fn.getcompletion('PackUpdate zz', 'cmdline'), {})
+  end)
+
+  it('reviews installed plugins offline', function()
+    config.cmd('PackStatus')
+    expect.equality(calls(), { { fn = 'update', opts = { offline = true } } })
+  end)
+
+  it('syncs plugins to the lockfile', function()
+    config.cmd('PackSync')
+    expect.equality(calls(), { { fn = 'update', opts = { target = 'lockfile' } } })
+  end)
+
+  it('deletes only plugins no longer in the config', function()
+    config.lua([[
+      vim.pack.get = function()
+        return {
+          { spec = { name = 'kept' }, active = true },
+          { spec = { name = 'old1' }, active = false },
+          { spec = { name = 'old2' }, active = false },
+        }
+      end
+    ]])
+    config.cmd('PackClean')
+    expect.equality(calls(), { { fn = 'del', names = { 'old1', 'old2' } } })
+  end)
+
+  it('says so when there is nothing to clean', function()
+    config.cmd('PackClean')
+    expect.equality(calls(), {})
+    expect.equality(config.cmd_capture('messages'), 'vim.pack: nothing to clean')
   end)
 end)
