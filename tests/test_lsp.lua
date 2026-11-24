@@ -68,10 +68,11 @@ local all_capabilities = {
 }
 
 describe('lsp', function()
-  it('has nvim-lspconfig server definitions but enables no server', function()
+  -- Language features enable their own servers (tests/test_lang_*.lua); a definition alone enables nothing.
+  it('has nvim-lspconfig server definitions without enabling them', function()
     expect.equality(child.lua_get('vim.lsp.config.lua_ls.cmd'), { 'lua-language-server' })
     expect.equality(child.lua_get('vim.lsp.config.tsc ~= nil'), true)
-    expect.equality(child.lua_get('#vim.lsp.get_configs({ enabled = true })'), 0)
+    expect.equality(child.lua_get('vim.lsp.is_enabled("lua_ls")'), false)
   end)
 
   it(

@@ -13,5 +13,9 @@ require('plugins.lsp')
 require('plugins.completion')
 require('plugins.formatting')
 
+-- Language features, after LSP core and formatting (they enable servers and add conform formatters).
+require('plugins.lang.python')
+require('plugins.lang.shell')
+
 -- Neovim's built-in catppuccin: Latte when 'background' is light, Mocha when dark.
 vim.cmd.colorscheme('catppuccin')

@@ -41,11 +41,6 @@ describe('conform', function()
   )
 
   it(
-    'registers no filetype formatters of its own: language features add theirs',
-    function() expect.equality(child.lua_get('require("conform").formatters_by_ft'), {}) end
-  )
-
-  it(
     'ignores errors in injected languages',
     function()
       expect.equality(child.lua_get('require("conform").formatters.injected'), { options = { ignore_errors = true } })
