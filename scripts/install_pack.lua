@@ -11,3 +11,19 @@ vim.pack.update(nil, { target = 'lockfile', force = true })
 local ts = require('nvim-treesitter')
 ts.install(require('plugins.treesitter').parsers):wait(10 * 60 * 1000)
 ts.update():wait(10 * 60 * 1000)
+
+-- blink.cmp fetches its prebuilt fuzzy binary on setup(), asynchronously. Let that first check finish (it
+-- ends in completion.setup()), then check again for the revision the lockfile sync left on disk, so the
+-- binary always matches it and tests never download.
+local timeout = 5 * 60 * 1000
+assert(
+  vim.wait(timeout, function() return package.loaded['blink.cmp.completion'] ~= nil end),
+  'blink.cmp: setup never finished'
+)
+local fuzzy ---@type string?
+require('blink.cmp.fuzzy.download').ensure_downloaded(function(err, implementation)
+  assert(not err, err)
+  fuzzy = implementation
+end)
+assert(vim.wait(timeout, function() return fuzzy ~= nil end), 'blink.cmp: fuzzy binary check timed out')
+assert(fuzzy == 'rust', 'blink.cmp: no prebuilt fuzzy binary, fell back to ' .. tostring(fuzzy))

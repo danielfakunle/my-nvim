@@ -10,6 +10,7 @@ require('plugins.treesitter')
 require('plugins.ui')
 require('plugins.git')
 require('plugins.lsp')
+require('plugins.completion')
 
 -- Neovim's built-in catppuccin: Latte when 'background' is light, Mocha when dark.
 vim.cmd.colorscheme('catppuccin')

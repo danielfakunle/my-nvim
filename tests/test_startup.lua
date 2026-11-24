@@ -3,8 +3,11 @@ local child = require('tests.helpers').new_config_neovim()
 
 local lockfile = 'nvim/nvim-pack-lock.json'
 
--- A module of each plugin that proves it's on the runtimepath. Every plugin must be listed here.
+-- A module of each plugin that proves it's on the runtimepath, or { runtime = file } for a plugin with no Lua
+-- (data only). Every plugin must be listed here.
 local plugin_modules = {
+  ['blink.cmp'] = 'blink.cmp',
+  ['friendly-snippets'] = { runtime = 'snippets/lua/lua.json' },
   ['gitsigns.nvim'] = 'gitsigns',
   ['mini.nvim'] = 'mini.bracketed',
   ['nvim-lspconfig'] = 'lspconfig.util',
@@ -48,8 +51,12 @@ describe('startup', function()
     table.sort(listed)
     expect.equality(names, listed)
 
-    for _, module in pairs(plugin_modules) do
-      expect.equality(child.lua_get('pcall(require, ...)', { module }), true)
+    for name, module in pairs(plugin_modules) do
+      if type(module) == 'table' then
+        expect.equality({ name, #child.api.nvim_get_runtime_file(module.runtime, true) > 0 }, { name, true })
+      else
+        expect.equality({ name, child.lua_get('pcall(require, ...)', { module }) }, { name, true })
+      end
     end
   end)
 
