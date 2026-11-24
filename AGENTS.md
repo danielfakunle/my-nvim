@@ -8,6 +8,11 @@ Personal Neovim config (Neovim 0.12, Lua) with a mini.test harness.
 - `deps/mini.nvim` is a gitignored clone used only by the test runner and as LuaLS library. Treat it as read-only vendor code; `make install` creates it, `make clean` deletes it.
 - `deps/xdg/` is the tests' isolated XDG tree: plugins installed from `nvim/nvim-pack-lock.json`, with `config/nvim` symlinked to `nvim/`. `make install_pack` (part of `make install`, needs the network) builds it; tests never touch the network and fail fast without it.
 
+## Worktrees
+
+- Build work happens on a branch in its own worktree, never on `main` (the live editor).
+- Once that branch is merged into `main`, remove its worktree straight away, without being asked: `git worktree remove <path>`. Never pass `--force`; if the worktree has uncommitted or untracked changes, stop and ask.
+
 ## Commands
 
 Run from the repo root (test paths resolve against cwd).
