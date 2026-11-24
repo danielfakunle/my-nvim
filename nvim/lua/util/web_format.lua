@@ -10,9 +10,12 @@ local oxfmt_configs = { '.oxfmtrc.json', '.oxfmtrc.jsonc', 'oxfmt.config.ts', 'o
 ---@type table<string, true> Prettier roots already warned about.
 local warned = {}
 
----@param dir string
+---@param ctx conform.Context
 ---@return string? root The directory holding the nearest Prettier config (conform's prettier `cwd` markers).
-local function prettier_root(dir) return require('conform.formatters.prettier').cwd(nil, { dirname = dir }) end
+local function prettier_root(ctx)
+  local prettier = require('conform.formatters.prettier')
+  return prettier.cwd(prettier, ctx)
+end
 
 ---@param dir string
 local function prettier_installed(dir)
@@ -24,11 +27,12 @@ end
 
 -- conform's formatters_by_ft entry for buf.
 ---@param buf integer
----@return { [integer]: string, lsp_format: 'never', quiet?: boolean } formatters Names, then conform format options.
+---@return conform.FiletypeFormatterInternal
 function M.formatters(buf)
   local name = vim.api.nvim_buf_get_name(buf)
   local dir = name ~= '' and vim.fs.dirname(vim.fs.normalize(vim.fs.abspath(name))) or assert(vim.uv.cwd())
-  local root = not vim.fs.root(dir, oxfmt_configs) and prettier_root(dir)
+  local ctx = { buf = buf, filename = name, dirname = dir, shiftwidth = vim.bo[buf].shiftwidth }
+  local root = not vim.fs.root(dir, oxfmt_configs) and prettier_root(ctx)
   if not root then return { 'oxfmt', lsp_format = 'never' } end
   if prettier_installed(dir) then return { 'prettier', lsp_format = 'never' } end
 
