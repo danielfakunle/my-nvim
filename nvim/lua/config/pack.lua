@@ -3,7 +3,13 @@
 -- Build steps keyed by plugin name, run on PackChanged. On 'install' the plugin isn't loaded yet,
 -- so a hook that needs the plugin's code must `packadd` it first.
 ---@type table<string, fun(ev: { data: { kind: 'install'|'update'|'delete', spec: vim.pack.Spec, path: string, active: boolean } })>
-local hooks = {}
+local hooks = {
+  -- Parser revisions are pinned by the plugin, so rebuild them whenever it changes.
+  ['nvim-treesitter'] = function()
+    vim.cmd.packadd('nvim-treesitter')
+    vim.cmd('TSUpdate')
+  end,
+}
 
 -- Must exist before the first vim.pack.add(), or installs triggered by it are missed.
 vim.api.nvim_create_autocmd('PackChanged', {
@@ -17,6 +23,7 @@ vim.api.nvim_create_autocmd('PackChanged', {
 -- confirm = false: install new plugins without the confirmation prompt.
 vim.pack.add({
   'https://github.com/nvim-mini/mini.nvim',
+  'https://github.com/nvim-treesitter/nvim-treesitter',
 }, { confirm = false })
 
 -- Shortcuts for vim.pack's Lua API (Neovim ships no commands for it). See :h vim.pack.
