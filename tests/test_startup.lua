@@ -7,6 +7,7 @@ local lockfile = 'nvim/nvim-pack-lock.json'
 -- (data only). Every plugin must be listed here.
 local plugin_modules = {
   ['blink.cmp'] = 'blink.cmp',
+  ['conform.nvim'] = 'conform',
   ['friendly-snippets'] = { runtime = 'snippets/lua/lua.json' },
   ['gitsigns.nvim'] = 'gitsigns',
   ['mini.nvim'] = 'mini.bracketed',

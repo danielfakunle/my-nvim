@@ -104,11 +104,6 @@ describe('toggles', function()
     end
   end)
 
-  it('leaves the autoformat toggles to their build', function()
-    expect.equality(child.fn.maparg('<Space>uf', 'n'), '')
-    expect.equality(child.fn.maparg('<Space>uF', 'n'), '')
-  end)
-
   it('flips options through the leader trigger', function()
     child.type_keys(' us')
     expect.equality(child.wo.spell, true)
