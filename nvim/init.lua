@@ -2,6 +2,7 @@
 require('config.options')
 require('config.pack')
 require('config.keymaps')
+require('plugins.snacks')
 require('config.autocmds')
 
 -- Neovim's built-in catppuccin: Latte when 'background' is light, Mocha when dark.

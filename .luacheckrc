@@ -13,6 +13,7 @@ read_globals = {
   'vim',
   'MiniTest',
   'before_each',
+  'after_each',
   'teardown',
   'describe',
   'it',

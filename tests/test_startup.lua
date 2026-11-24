@@ -6,6 +6,7 @@ local lockfile = 'nvim/nvim-pack-lock.json'
 -- A module of each plugin that proves it's on the runtimepath. Every plugin must be listed here.
 local plugin_modules = {
   ['mini.nvim'] = 'mini.bracketed',
+  ['snacks.nvim'] = 'snacks',
 }
 
 before_each(function() child.setup() end)
