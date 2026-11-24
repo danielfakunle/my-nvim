@@ -20,5 +20,10 @@ describe('shell', function()
 end)
 
 describe('fish', function()
+  it(
+    'has a treesitter parser',
+    function() expect.equality(child.lua_get("vim.list_contains(require('plugins.treesitter').parsers, 'fish')"), true) end
+  )
+
   it('formats with fish_indent', function() expect.equality(formatters('fish'), { 'fish_indent' }) end)
 end)

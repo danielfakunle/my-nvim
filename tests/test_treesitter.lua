@@ -16,7 +16,8 @@ describe('treesitter', function()
   end)
 
   it('turns on highlight, folds and indent for a filetype with a parser', function()
-    child.bo.filetype = 'python'
+    -- fish: it has every query, and (unlike python) no language server would start.
+    child.bo.filetype = 'fish'
     expect.equality(child.lua_get('vim.treesitter.highlighter.active[vim.api.nvim_get_current_buf()] ~= nil'), true)
     expect.equality(child.wo.foldmethod, 'expr')
     expect.equality(child.wo.foldexpr, 'v:lua.vim.treesitter.foldexpr()')

@@ -6,8 +6,8 @@ local M = {}
 -- No jsonc (json covers it) or tailwind (LSP-only) parser exists.
 M.parsers = {
   -- stylua: ignore start
-  'bash', 'css', 'diff', 'git_config', 'git_rebase', 'gitcommit', 'gitignore', 'html', 'javascript', 'jsdoc', 'json',
-  'lua', 'luadoc', 'luap', 'markdown', 'markdown_inline', 'printf', 'python', 'query', 'regex', 'toml', 'tsx',
+  'bash', 'css', 'diff', 'fish', 'git_config', 'git_rebase', 'gitcommit', 'gitignore', 'html', 'javascript', 'jsdoc',
+  'json', 'lua', 'luadoc', 'luap', 'markdown', 'markdown_inline', 'printf', 'python', 'query', 'regex', 'toml', 'tsx',
   'typescript', 'vim', 'vimdoc', 'yaml',
   -- stylua: ignore end
 }
