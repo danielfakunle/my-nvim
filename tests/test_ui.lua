@@ -104,10 +104,9 @@ describe('toggles', function()
     end
   end)
 
-  it('leaves autoformat and gitsigns toggles to their builds', function()
+  it('leaves the autoformat toggles to their build', function()
     expect.equality(child.fn.maparg('<Space>uf', 'n'), '')
     expect.equality(child.fn.maparg('<Space>uF', 'n'), '')
-    expect.equality(child.fn.maparg('<Space>uG', 'n'), '')
   end)
 
   it('flips options through the leader trigger', function()
