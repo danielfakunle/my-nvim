@@ -7,6 +7,7 @@ local lockfile = 'nvim/nvim-pack-lock.json'
 local plugin_modules = {
   ['gitsigns.nvim'] = 'gitsigns',
   ['mini.nvim'] = 'mini.bracketed',
+  ['nvim-lspconfig'] = 'lspconfig.util',
   ['nvim-treesitter'] = 'nvim-treesitter',
   ['snacks.nvim'] = 'snacks',
 }
