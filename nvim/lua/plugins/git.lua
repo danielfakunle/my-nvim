@@ -3,10 +3,7 @@
 
 vim.pack.add({ 'https://github.com/lewis6991/gitsigns.nvim' }, { confirm = false })
 
-local gitbrowse = require('snacks.gitbrowse')
-local lazygit = require('snacks.lazygit')
-local picker = require('snacks.picker')
-local toggle = require('snacks.toggle')
+local Snacks = require('snacks')
 local gitsigns = require('gitsigns')
 local root = require('util.root')
 
@@ -64,15 +61,16 @@ gitsigns.setup({
   on_attach = on_attach,
 })
 
-toggle({
+Snacks.toggle({
   name = 'Git Signs',
   get = function() return require('gitsigns.config').config.signcolumn end,
   set = function(state) gitsigns.toggle_signs(state) end,
 }):map('<leader>uG')
 
 -- Lazygit and the log open at the repo containing root(); the (cwd) variants at the cwd.
-map('n', '<leader>gg', function() lazygit({ cwd = root.git() }) end, { desc = 'Lazygit (Root Dir)' })
-map('n', '<leader>gG', function() lazygit() end, { desc = 'Lazygit (cwd)' })
+local picker = Snacks.picker
+map('n', '<leader>gg', function() Snacks.lazygit({ cwd = root.git() }) end, { desc = 'Lazygit (Root Dir)' })
+map('n', '<leader>gG', function() Snacks.lazygit() end, { desc = 'Lazygit (cwd)' })
 map('n', '<leader>gl', function() picker.git_log({ cwd = root.git() }) end, { desc = 'Git Log' })
 map('n', '<leader>gL', function() picker.git_log() end, { desc = 'Git Log (cwd)' })
 map('n', '<leader>gb', function() picker.git_log_line() end, { desc = 'Git Blame Line' })
@@ -90,7 +88,7 @@ map('n', '<leader>gi', function() picker.gh_issue() end, { desc = 'GitHub Issues
 map('n', '<leader>gI', function() picker.gh_issue({ state = 'all' }) end, { desc = 'GitHub Issues (all)' })
 map('n', '<leader>gp', function() picker.gh_pr() end, { desc = 'GitHub Pull Requests (open)' })
 map('n', '<leader>gP', function() picker.gh_pr({ state = 'all' }) end, { desc = 'GitHub Pull Requests (all)' })
-map({ 'n', 'x' }, '<leader>gB', function() gitbrowse() end, { desc = 'Git Browse (open)' })
+map({ 'n', 'x' }, '<leader>gB', function() Snacks.gitbrowse() end, { desc = 'Git Browse (open)' })
 map({ 'n', 'x' }, '<leader>gY', function()
-  gitbrowse({ open = function(url) vim.fn.setreg('+', url) end, notify = false })
+  Snacks.gitbrowse({ open = function(url) vim.fn.setreg('+', url) end, notify = false })
 end, { desc = 'Git Browse (copy)' })
