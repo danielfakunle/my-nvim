@@ -13,6 +13,7 @@ local plugin_modules = {
   ['mini.nvim'] = 'mini.bracketed',
   ['nvim-lspconfig'] = 'lspconfig.util',
   ['nvim-treesitter'] = 'nvim-treesitter',
+  ['sidekick.nvim'] = 'sidekick',
   ['snacks.nvim'] = 'snacks',
 }
 
