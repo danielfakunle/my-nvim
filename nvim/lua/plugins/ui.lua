@@ -11,6 +11,8 @@ require('mini.icons').setup({
     dotenv = { glyph = '', hl = 'MiniIconsYellow' },
   },
 })
+-- LuaLS also sees gitsigns' test suite (a library file) set this field, and calls it a duplicate.
+---@diagnostic disable-next-line: duplicate-set-field
 package.preload['nvim-web-devicons'] = function()
   require('mini.icons').mock_nvim_web_devicons()
   return package.loaded['nvim-web-devicons']

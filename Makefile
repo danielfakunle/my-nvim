@@ -27,7 +27,7 @@ test_file: require_deps
 	nvim --headless --noplugin -u ./scripts/minimal_init.lua -c "lua MiniTest.run_file('$(FILE)')"
 
 typecheck:
-	VIMRUNTIME="$${VIMRUNTIME:-$$(nvim --clean --headless --cmd 'lua io.write(vim.env.VIMRUNTIME)' --cmd 'quit')}" lua-language-server --check "$(PWD)/nvim" --checklevel=Warning --configpath="$(PWD)/.luarc.json"
+	VIMRUNTIME="$${VIMRUNTIME:-$$(nvim --clean --headless --cmd 'lua io.write(vim.env.VIMRUNTIME)' --cmd 'quit')}" lua-language-server --check "$(PWD)" --checklevel=Warning --configpath="$(PWD)/.luarc.json"
 	@echo
 
 lint:

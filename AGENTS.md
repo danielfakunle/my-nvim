@@ -20,7 +20,7 @@ Run from the repo root (test paths resolve against cwd).
 - `make check`: format, lint, typecheck, then test, in that order. This is the done-gate.
 - `make test_file FILE=tests/test_foo.lua`: one test file.
 - `make format_fix`: apply stylua (`make format` only checks).
-- `make typecheck` covers `nvim/` only; `make lint` covers `nvim scripts tests`.
+- `make typecheck` checks from the repo root (`nvim`, `scripts`, `tests`; `deps` and `docs` are ignored), the same workspace the editor's LuaLS uses, so `"deps"` in `.luarc.json` resolves and plugin types are known. `make lint` covers `nvim scripts tests`.
 - The hardcoded `/opt/homebrew/share/nvim/runtime` in `.luarc.json` is deliberate: it serves the editor's LuaLS. Leave it as is.
 
 ## Tests
