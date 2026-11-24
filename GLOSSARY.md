@@ -15,3 +15,7 @@ _Avoid_: Lang extra, language pack
 **External tool**:
 A program a feature needs that the config expects on the system rather than installing itself (an LSP server, a formatter, lazygit).
 _Avoid_: Dependency, Mason package
+
+**Project tool**:
+A program a feature uses only when the project provides it in its own dependencies (a project's formatter or linter), never expected on the system.
+_Avoid_: Local tool, dev dependency
