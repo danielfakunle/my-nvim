@@ -36,7 +36,14 @@ end
 -- File explorer.
 local files = require('mini.files')
 files.setup({
-  windows = { preview = true, width_focus = 30, width_preview = 30 },
+  windows = { preview = true, width_focus = 30, width_preview = 30, },
+  mappings = {
+			go_in = "<Right>",
+			go_in_plus = "<CR>",
+			go_out = "<Left>",
+			go_out_plus = "<BS>",
+			reset = "_",
+		},
 })
 
 -- The current buffer's file, or the cwd when the buffer isn't a file on disk.
