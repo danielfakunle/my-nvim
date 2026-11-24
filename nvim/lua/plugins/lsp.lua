@@ -4,8 +4,6 @@
 
 vim.pack.add({ 'https://github.com/neovim/nvim-lspconfig' }, { confirm = false })
 
--- LuaLS also matches plugins/snacks.lua for this name.
----@diagnostic disable-next-line: different-requires
 local Snacks = require('snacks')
 local picker = Snacks.picker
 

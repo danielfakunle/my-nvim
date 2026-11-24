@@ -3,7 +3,6 @@
 
 vim.pack.add({ 'https://github.com/lewis6991/gitsigns.nvim' }, { confirm = false })
 
--- Snacks submodules, not require('snacks'): LuaLS would resolve that to plugins/snacks.lua (different-requires).
 local gitbrowse = require('snacks.gitbrowse')
 local lazygit = require('snacks.lazygit')
 local picker = require('snacks.picker')

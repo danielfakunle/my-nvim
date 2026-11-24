@@ -2,7 +2,7 @@
 require('config.options')
 require('config.pack')
 require('config.keymaps')
-require('plugins.snacks')
+require('plugins.snacks_core')
 require('config.autocmds')
 
 require('plugins.editing')
