@@ -97,3 +97,10 @@ map('n', '<leader>fT', function() Snacks.terminal() end, { desc = 'Terminal (cwd
 local function focus_root() Snacks.terminal.focus(nil, { cwd = root() }) end
 map({ 'n', 't' }, '<C-/>', focus_root, { desc = 'Terminal (Root Dir)' })
 map({ 'n', 't' }, '<C-_>', focus_root, { desc = 'Terminal (Root Dir)' })
+
+-- Rename: renames and moves in the mini.files explorer tell LSP servers (willRenameFiles/didRenameFiles).
+vim.api.nvim_create_autocmd('User', {
+  group = vim.api.nvim_create_augroup('config_snacks_rename', { clear = true }),
+  pattern = 'MiniFilesActionRename',
+  callback = function(ev) Snacks.rename.on_rename_file(ev.data.from, ev.data.to) end,
+})

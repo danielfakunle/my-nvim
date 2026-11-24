@@ -163,4 +163,13 @@ describe('snacks', function()
       { 'words.jump', -1, true },
     })
   end)
+
+  it('tells rename about renames in the mini.files explorer', function()
+    record({ 'rename.on_rename_file' })
+    child.lua([[vim.api.nvim_exec_autocmds('User', {
+      pattern = 'MiniFilesActionRename',
+      data = { action = 'rename', from = '/tmp/a.lua', to = '/tmp/b.lua' },
+    })]])
+    expect.equality(calls(), { { 'rename.on_rename_file', '/tmp/a.lua', '/tmp/b.lua' } })
+  end)
 end)
