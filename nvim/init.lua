@@ -18,6 +18,11 @@ require('plugins.sidekick')
 require('plugins.lang.python')
 require('plugins.lang.shell')
 require('plugins.lang.typescript')
+require('plugins.lang.json')
+require('plugins.lang.yaml')
+require('plugins.lang.toml')
+require('plugins.lang.web')
+require('plugins.lang.markdown')
 
 -- Neovim's built-in catppuccin: Latte when 'background' is light, Mocha when dark.
 vim.cmd.colorscheme('catppuccin')

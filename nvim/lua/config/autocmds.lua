@@ -64,7 +64,7 @@ autocmd('FileType', {
 
 autocmd('FileType', {
   group = augroup('wrap_spell'),
-  pattern = { 'text', 'plaintex', 'typst', 'gitcommit', 'markdown' },
+  pattern = { 'text', 'plaintex', 'typst', 'gitcommit', 'markdown', 'mdx' },
   desc = 'Wrap and spell-check prose',
   callback = function()
     vim.opt_local.wrap = true

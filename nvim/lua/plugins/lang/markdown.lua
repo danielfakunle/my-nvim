@@ -1,0 +1,43 @@
+-- Markdown and MDX. markdown-oxide for links, references and backlinks (dynamicRegistration on: it needs it to
+-- index new files and create unresolved ones; lspconfig's :LspToday/:LspTomorrow/:LspYesterday stay), treesitter,
+-- and render-markdown.nvim (<leader>um toggles it). Formatting is conform's (util.web_format).
+--
+-- MDX is its own filetype (0.12 doesn't detect it), not markdown.mdx, which would pull in markdown-oxide and
+-- markdown's <!-- --> comments. It borrows the markdown parser (JSX/ESM isn't highlighted) and has no language
+-- server: mdx_analyzer needs TypeScript's JS API, which TS 7 doesn't ship.
+--
+-- External tools: `brew install markdown-oxide oxfmt`.
+
+vim.pack.add({ 'https://github.com/MeanderingProgrammer/render-markdown.nvim' }, { confirm = false })
+
+vim.filetype.add({ extension = { mdx = 'mdx' } })
+vim.treesitter.language.register('markdown', 'mdx')
+
+vim.api.nvim_create_autocmd('FileType', {
+  group = vim.api.nvim_create_augroup('config_mdx', { clear = true }),
+  pattern = 'mdx',
+  desc = 'MDX comments are JSX comments',
+  callback = function(ev) vim.bo[ev.buf].commentstring = '{/* %s */}' end,
+})
+
+vim.lsp.config('markdown_oxide', {
+  capabilities = { workspace = { didChangeWatchedFiles = { dynamicRegistration = true } } },
+})
+vim.lsp.enable('markdown_oxide')
+
+-- LazyVim's look: no sign-column marks, no heading icons, code blocks only as wide as their code.
+local render_markdown = require('render-markdown')
+render_markdown.setup({
+  file_types = { 'markdown', 'mdx' },
+  code = { sign = false, width = 'block', right_pad = 1 },
+  heading = { sign = false, icons = {} },
+  checkbox = { enabled = false },
+})
+
+require('snacks.toggle')({
+  name = 'Render Markdown',
+  get = render_markdown.get,
+  set = render_markdown.set,
+}):map('<leader>um')
+
+require('util.web_format').register({ 'markdown', 'mdx' })

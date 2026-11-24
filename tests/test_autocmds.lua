@@ -28,7 +28,7 @@ describe('autocmds', function()
   end)
 
   it('wraps and spell-checks prose', function()
-    child.bo.filetype = 'markdown'
+    child.bo.filetype = 'text' -- not markdown, whose server would start
     expect.equality(child.wo.wrap, true)
     expect.equality(child.wo.spell, true)
   end)

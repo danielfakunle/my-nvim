@@ -1,0 +1,79 @@
+-- CSS (css, scss, less), HTML and Tailwind CSS. cssls and html come as lspconfig ships them, minus formatting
+-- (conform's util.web_format formats these filetypes). Colour swatches come from 0.12's vim.lsp.document_color,
+-- on by default with the background style, so there's no colorizer plugin: hex colours show only where a server
+-- provides colours (cssls, tailwind). See "Language server settings per language feature".
+-- External tools: `brew install vscode-langservers-extracted tailwindcss-language-server`.
+
+local no_formatting = require('util.lsp').no_formatting
+
+for _, server in ipairs({ 'cssls', 'html' }) do
+  vim.lsp.config(server, { init_options = { provideFormatter = false }, on_init = no_formatting })
+end
+
+-- lspconfig's root markers, without its `.git` fallback.
+local tailwind_markers = {
+  'tailwind.config.js',
+  'tailwind.config.cjs',
+  'tailwind.config.mjs',
+  'tailwind.config.ts',
+  'postcss.config.js',
+  'postcss.config.cjs',
+  'postcss.config.mjs',
+  'postcss.config.ts',
+  'theme/static_src/tailwind.config.js',
+  'theme/static_src/tailwind.config.cjs',
+  'theme/static_src/tailwind.config.mjs',
+  'theme/static_src/tailwind.config.ts',
+  'theme/static_src/postcss.config.js',
+}
+
+local monorepo_markers = { 'pnpm-workspace.yaml', 'turbo.json', 'nx.json' }
+
+---@param file string
+---@param pattern string A Lua pattern.
+local function file_contains(file, pattern)
+  local fd = io.open(file, 'r')
+  if not fd then return false end
+  local text = fd:read('*a')
+  fd:close()
+  return text:find(pattern) ~= nil
+end
+
+-- The nearest JS monorepo root above dir: a workspace marker, or a package.json with a "workspaces" field.
+---@param dir string
+---@return string?
+local function monorepo_root(dir)
+  for parent in vim.fs.parents(dir .. '/_') do
+    for _, marker in ipairs(monorepo_markers) do
+      if vim.uv.fs_stat(parent .. '/' .. marker) then return parent end
+    end
+    if file_contains(parent .. '/package.json', '"workspaces"%s*:') then return parent end
+  end
+end
+
+-- Tailwind v4 needs no config file, so lspconfig falls back to `.git`, starting the server in every repo. Here the
+-- fallback is a JS monorepo root instead, where the server finds every Tailwind project itself; anything else
+-- (a non-JS repo, a lone package without Tailwind) never starts it.
+---@param bufnr integer
+---@param on_dir fun(root_dir?: string)
+local function tailwind_root(bufnr, on_dir)
+  local util = require('lspconfig.util')
+  local fname = vim.api.nvim_buf_get_name(bufnr)
+  if fname == '' then return end
+  local markers = util.insert_package_json(vim.deepcopy(tailwind_markers), 'tailwindcss', fname)
+  markers = util.root_markers_with_field(markers, { 'mix.lock', 'Gemfile.lock' }, 'tailwind', fname)
+  local found = vim.fs.find(markers, { path = fname, upward = true })[1]
+  local root = found and vim.fs.dirname(found) or monorepo_root(vim.fs.dirname(fname))
+  if root then on_dir(root) end
+end
+
+vim.lsp.config('tailwindcss', {
+  -- Markdown never holds Tailwind classes; MDX (JSX) can.
+  filetypes = vim.tbl_filter(function(ft) return ft ~= 'markdown' end, vim.lsp.config.tailwindcss.filetypes or {}),
+  root_dir = tailwind_root,
+  settings = { tailwindCSS = { classFunctions = { 'cn', 'clsx', 'cva', 'tw', 'twMerge', 'cx' } } },
+})
+
+vim.lsp.enable({ 'cssls', 'html', 'tailwindcss' })
+
+require('util.web_format').register({ 'css', 'scss', 'less', 'html' })

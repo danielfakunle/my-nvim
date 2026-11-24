@@ -12,13 +12,8 @@
 -- External tools: `brew install typescript vtsls oxlint oxfmt vscode-langservers-extracted`. Prettier and eslint
 -- are project tools, used only when the project installs them.
 
+local no_formatting = require('util.lsp').no_formatting
 local ts_version = require('util.ts_version')
-
----@param client vim.lsp.Client
-local function no_formatting(client)
-  client.server_capabilities.documentFormattingProvider = false
-  client.server_capabilities.documentRangeFormattingProvider = false
-end
 
 -- LazyVim's inlay hints: parameter names for literals, parameter and property types, enum values.
 local inlay_hints = {
