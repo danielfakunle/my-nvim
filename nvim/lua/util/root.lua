@@ -12,8 +12,26 @@ local function realpath(path)
   return real and vim.fs.normalize(real) or nil
 end
 
----@param bufpath string
+-- The real path of a buffer's file. For a file not on disk yet, the real path of the nearest existing directory
+-- above it, with the rest of the path appended. Nil for no name or a URL (term://, oil://).
+---@param name string
+---@return string?
+local function bufrealpath(name)
+  if name == '' or name:match('^%w%w+://') then return nil end
+  local path = vim.fs.normalize(vim.fs.abspath(name))
+  local rest = {} ---@type string[]
+  while true do
+    local real = realpath(path)
+    if real then return #rest == 0 and real or vim.fs.normalize(real .. '/' .. table.concat(rest, '/')) end
+    local parent = vim.fs.dirname(path)
+    if parent == path then return nil end
+    table.insert(rest, 1, vim.fs.basename(path))
+    path = parent
+  end
+end
+
 ---@param dir string
+---@param bufpath string
 local function contains(dir, bufpath) return bufpath == dir or vim.startswith(bufpath, dir .. '/') end
 
 ---@param buf integer
@@ -43,7 +61,7 @@ local function git_root(path) return realpath(vim.fs.root(path, '.git')) end
 ---@return string
 function M.get(buf)
   local bufnr = (buf == nil or buf == 0) and vim.api.nvim_get_current_buf() or buf --[[@as integer]]
-  local bufpath = realpath(vim.api.nvim_buf_get_name(bufnr))
+  local bufpath = bufrealpath(vim.api.nvim_buf_get_name(bufnr))
   local cwd = realpath(vim.uv.cwd()) or assert(vim.uv.cwd())
   return lsp_root(bufnr, bufpath) or git_root(bufpath or cwd) or cwd
 end

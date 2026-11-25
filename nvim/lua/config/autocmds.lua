@@ -3,7 +3,8 @@
 local function augroup(name) return vim.api.nvim_create_augroup('config_' .. name, { clear = true }) end
 local autocmd = vim.api.nvim_create_autocmd
 
-autocmd({ 'FocusGained', 'TermClose', 'TermLeave' }, {
+-- Neovim already checks when the terminal regains focus (vim_diff.txt, 'autoread'); this covers leaving a terminal.
+autocmd({ 'TermClose', 'TermLeave' }, {
   group = augroup('checktime'),
   desc = 'Reload files changed outside Neovim',
   callback = function()
@@ -20,10 +21,11 @@ autocmd('TextYankPost', {
 autocmd('VimResized', {
   group = augroup('resize_splits'),
   desc = 'Equalize splits in every tab',
+  -- Not tabdo: that would move the previous tab (g<Tab>) and fire Enter events in every tab.
   callback = function()
-    local current_tab = vim.fn.tabpagenr()
-    vim.cmd('tabdo wincmd =')
-    vim.cmd('tabnext ' .. current_tab)
+    for _, tab in ipairs(vim.api.nvim_list_tabpages()) do
+      vim.api.nvim_win_call(vim.api.nvim_tabpage_get_win(tab), function() vim.cmd('wincmd =') end)
+    end
   end,
 })
 
@@ -32,7 +34,10 @@ autocmd('BufReadPost', {
   desc = 'Restore the last cursor position',
   callback = function(ev)
     local buf = ev.buf
-    if vim.bo[buf].filetype == 'gitcommit' or vim.b[buf].config_last_loc then return end
+    -- At startup, filetype detection is turned on after init.lua, so its BufReadPost autocmd runs after this one.
+    local ft = vim.bo[buf].filetype
+    if ft == '' then ft = vim.filetype.match({ buf = buf }) or '' end
+    if ft == 'gitcommit' or vim.b[buf].config_last_loc then return end
     vim.b[buf].config_last_loc = true
     local mark = vim.api.nvim_buf_get_mark(buf, '"')
     if mark[1] > 0 and mark[1] <= vim.api.nvim_buf_line_count(buf) then pcall(vim.api.nvim_win_set_cursor, 0, mark) end
@@ -48,7 +53,7 @@ autocmd('FileType', {
     vim.schedule(function()
       if not vim.api.nvim_buf_is_valid(ev.buf) then return end
       vim.keymap.set('n', 'q', function()
-        vim.cmd('close')
+        pcall(vim.cmd.close) -- E444 in the last window: deleting the buffer is enough there
         pcall(vim.api.nvim_buf_delete, ev.buf, { force = true })
       end, { buffer = ev.buf, silent = true, desc = 'Quit buffer' })
     end)

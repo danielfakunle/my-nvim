@@ -6,9 +6,9 @@ local M = {}
 
 -- A tool: [1] the executable; brew/cask the Homebrew formula or cask that installs it; version when
 -- `<executable> --version` is cheap and safe (never starts a server; a Node script without it gets its Node checked
--- instead); optional when missing is fine (info, not a
--- warning); project for a project tool (used from the project's own dependencies, never looked for on the system);
--- lsp/formatters the vim.lsp.config names and conform formatters it runs; note what it's for.
+-- instead); optional when missing is fine (info, not a warning); project for a project tool (used from the
+-- project's own dependencies, never looked for on the system); lsp/formatters the vim.lsp.config names and conform
+-- formatters it runs; note what it's for.
 -- LuaLS also sees this file through the deps/xdg/config/nvim symlink, so it counts every type here twice.
 ---@diagnostic disable-next-line: duplicate-doc-alias
 ---@alias config.health.Tool { [1]: string, brew?: string, cask?: string, version?: boolean, optional?: boolean, project?: boolean, lsp?: string[], formatters?: string[], note?: string }
@@ -113,7 +113,7 @@ M.features = {
   },
 }
 
--- How long (ms) a `--version` may take before it counts as failed.
+-- How long (ms) the probes may take, all together (they run at once): any still running then count as failed.
 M.timeout = 3000
 
 ---@param text string?
@@ -155,10 +155,11 @@ local function probe(tool)
 end
 
 ---@param job vim.SystemObj
+---@param deadline number vim.uv.hrtime() in ms by which every probe must have finished.
 ---@return string? version, string? failure
-local function wait(job)
+local function wait(job, deadline)
   -- On timeout wait() kills it and exits 124, or returns nil if a grandchild still holds its pipes.
-  local result = job:wait(M.timeout)
+  local result = job:wait(math.max(1, math.floor(deadline - vim.uv.hrtime() / 1e6)))
   if not result or result.code == 124 then return nil, 'timed out' end
   if result.code ~= 0 or result.signal ~= 0 then return nil, first_line(result.stderr) end
   local line = first_line(result.stdout) ~= '' and first_line(result.stdout) or first_line(result.stderr)
@@ -168,7 +169,8 @@ end
 ---@param tool config.health.Tool
 ---@param cmd string[]? What probe() ran.
 ---@param job vim.SystemObj?
-local function report(tool, cmd, job)
+---@param deadline number See wait().
+local function report(tool, cmd, job, deadline)
   local name = tool[1]
   local note = tool.note and (': ' .. tool.note) or ''
 
@@ -193,7 +195,7 @@ local function report(tool, cmd, job)
     return
   end
 
-  local version, failure = wait(job)
+  local version, failure = wait(job, deadline)
   local node = cmd[1] ~= name
   if version then
     vim.health.ok(('`%s` %s%s'):format(name, node and ('found (Node ' .. version .. ')') or version, note))
@@ -207,6 +209,7 @@ end
 
 function M.check()
   -- Start every probe at once, then report in order.
+  local deadline = vim.uv.hrtime() / 1e6 + M.timeout
   ---@type table<config.health.Tool, { cmd: string[], job: vim.SystemObj }>
   local probes = {}
   for _, feature in ipairs(M.features) do
@@ -223,7 +226,7 @@ function M.check()
     vim.health.start(feature.name)
     for _, tool in ipairs(feature.tools) do
       local p = probes[tool]
-      report(tool, p and p.cmd, p and p.job)
+      report(tool, p and p.cmd, p and p.job, deadline)
     end
   end
 end

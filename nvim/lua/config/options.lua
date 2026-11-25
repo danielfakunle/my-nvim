@@ -48,11 +48,12 @@ opt.confirm = true
 -- owns 'runtimepath', not the session).
 opt.sessionoptions = { 'buffers', 'curdir', 'folds', 'help', 'skiprtp', 'tabpages', 'winsize' }
 opt.virtualedit = 'block'
-opt.jumpoptions = 'view'
+opt.jumpoptions:append('view') -- keeps 0.12's clean
 opt.pumheight = 10
 opt.wildmode = 'longest:full,full'
-opt.shortmess:append({ W = true, I = true, c = true, C = true })
-opt.grepprg = 'rg --vimgrep' -- respect .gitignore (the 0.12 default adds -uu)
+opt.shortmess:append({ W = true, I = true, c = true })
+-- Respect .gitignore (0.12's rg default adds -uu). Without rg, 0.12's grep default stays.
+if vim.fn.executable('rg') == 1 then opt.grepprg = 'rg --vimgrep' end
 
 -- Indent folds are the fallback where treesitter folds don't apply.
 opt.foldmethod = 'indent'

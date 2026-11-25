@@ -2,7 +2,7 @@
 
 -- Build steps keyed by plugin name, run on PackChanged. On 'install' the plugin isn't loaded yet,
 -- so a hook that needs the plugin's code must `packadd` it first.
----@type table<string, fun(ev: { data: { kind: 'install'|'update'|'delete', spec: vim.pack.Spec, path: string, active: boolean } })>
+---@type table<string, fun(ev: { data: vim.event.packchanged.data })>
 local hooks = {
   -- Parser revisions are pinned by the plugin, so rebuild them whenever it changes.
   ['nvim-treesitter'] = function()
@@ -28,7 +28,7 @@ vim.pack.add({
 
 -- Shortcuts for vim.pack's Lua API (Neovim ships no commands for it). See :h vim.pack.
 local function plugin_names()
-  return vim.tbl_map(function(p) return p.spec.name end, vim.pack.get())
+  return vim.tbl_map(function(p) return p.spec.name end, vim.pack.get(nil, { info = false }))
 end
 local command = vim.api.nvim_create_user_command
 
@@ -60,7 +60,7 @@ command(
 
 command('PackClean', function()
   local unused = vim
-    .iter(vim.pack.get())
+    .iter(vim.pack.get(nil, { info = false }))
     :filter(function(p) return not p.active end)
     :map(function(p) return p.spec.name end)
     :totable()

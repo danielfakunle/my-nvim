@@ -32,6 +32,31 @@ describe('pack', function()
   end)
 end)
 
+describe('PackChanged', function()
+  before_each(function()
+    config.setup()
+    config.lua([[
+      _G.updates = 0
+      vim.api.nvim_create_user_command('TSUpdate', function() _G.updates = _G.updates + 1 end, { force = true })
+    ]])
+  end)
+
+  local function fire(name, kind)
+    config.api.nvim_exec_autocmds(
+      'PackChanged',
+      { data = { kind = kind, spec = { name = name }, path = '', active = true } }
+    )
+    return config.lua_get('_G.updates')
+  end
+
+  it('rebuilds the parsers when nvim-treesitter is installed or updated, not deleted', function()
+    expect.equality(fire('nvim-treesitter', 'install'), 1)
+    expect.equality(fire('nvim-treesitter', 'update'), 2)
+    expect.equality(fire('nvim-treesitter', 'delete'), 2)
+    expect.equality(fire('mini.nvim', 'update'), 2)
+  end)
+end)
+
 describe('pack commands', function()
   before_each(function()
     config.setup()

@@ -92,6 +92,12 @@ describe('root()', function()
     expect.equality(root(), path('repo'))
   end)
 
+  it("uses a new file's own repo before it's written", function()
+    child.cmd('cd ' .. path('plain'))
+    edit('repo/pkg/new/dir/file.lua')
+    expect.equality(root(), path('repo'))
+  end)
+
   it('takes a buffer number', function()
     edit('repo/pkg/src/main.lua')
     local repo = child.api.nvim_get_current_buf()

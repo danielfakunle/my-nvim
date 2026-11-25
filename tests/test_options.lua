@@ -45,10 +45,9 @@ describe('options', function()
       confirm = true,
       sessionoptions = 'buffers,curdir,folds,help,skiprtp,tabpages,winsize',
       virtualedit = 'block',
-      jumpoptions = 'view',
+      jumpoptions = 'clean,view',
       pumheight = 10,
       wildmode = 'longest:full,full',
-      grepprg = 'rg --vimgrep',
       foldmethod = 'indent',
       foldlevel = 99,
       foldtext = '',
@@ -64,6 +63,11 @@ describe('options', function()
     for _, flag in ipairs({ 'W', 'I', 'c', 'C' }) do
       expect.equality(shortmess:find(flag, 1, true) ~= nil, true)
     end
+  end)
+
+  it('greps with rg, respecting .gitignore', function()
+    if vim.fn.executable('rg') == 0 then MiniTest.skip('rg is not installed') end
+    expect.equality(child.o.grepprg, 'rg --vimgrep')
   end)
 
   it(

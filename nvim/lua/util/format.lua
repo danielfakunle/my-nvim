@@ -12,9 +12,9 @@ end
 
 -- Switch autoformat globally (which drops the current buffer's override), or for the current buffer only.
 ---@param enable boolean
----@param buf? boolean
-function M.enable(enable, buf)
-  if buf then
+---@param buffer_only? boolean
+function M.enable(enable, buffer_only)
+  if buffer_only then
     vim.b.autoformat = enable
   else
     vim.g.autoformat = enable

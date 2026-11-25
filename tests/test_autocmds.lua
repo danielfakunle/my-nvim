@@ -1,9 +1,15 @@
 local expect = MiniTest.expect
-local child = require('tests.helpers').new_config_neovim()
+local helpers = require('tests.helpers')
+local child = helpers.new_config_neovim()
+-- Sources the config in a real startup's order: filetype detection is turned on after init.lua.
+local startup = helpers.new_clean_neovim()
 
 before_each(function() child.setup() end)
 
-teardown(function() child.stop() end)
+teardown(function()
+  child.stop()
+  startup.stop()
+end)
 
 local function events(group)
   local found = {}
@@ -17,7 +23,7 @@ end
 
 describe('autocmds', function()
   it('registers each group on its events', function()
-    expect.equality(events('checktime'), { 'FocusGained', 'TermClose', 'TermLeave' })
+    expect.equality(events('checktime'), { 'TermClose', 'TermLeave' })
     expect.equality(events('highlight_yank'), { 'TextYankPost' })
     expect.equality(events('resize_splits'), { 'VimResized' })
     expect.equality(events('last_loc'), { 'BufReadPost' })
@@ -40,6 +46,29 @@ describe('autocmds', function()
     expect.equality(child.lua_get("vim.fn.maparg('q', 'n', false, true).desc"), 'Quit buffer')
   end)
 
+  it('closes a help-like buffer with q, even in the last window', function()
+    child.cmd('help | only')
+    local help = child.api.nvim_get_current_buf()
+    child.lua_get("vim.wait(1000, function() return vim.fn.maparg('q', 'n') ~= '' end)")
+    child.type_keys('q')
+    expect.equality(child.api.nvim_buf_is_valid(help), false)
+    expect.equality(#child.api.nvim_list_wins(), 1)
+  end)
+
+  it('equalizes the splits in every tab on resize, keeping the previous tab', function()
+    child.cmd('vsplit | vertical resize 10 | tabnew | vsplit | vertical resize 10 | tabnew | tabnext 2 | tabnext 1')
+    expect.equality({ child.fn.tabpagenr(), child.fn.tabpagenr('#') }, { 1, 2 })
+    child.api.nvim_exec_autocmds('VimResized', {})
+    expect.equality({ child.fn.tabpagenr(), child.fn.tabpagenr('#') }, { 1, 2 })
+    for _, tab in ipairs(child.api.nvim_list_tabpages()) do
+      local wins = child.api.nvim_tabpage_list_wins(tab)
+      if #wins == 2 then
+        local a, b = child.api.nvim_win_get_width(wins[1]), child.api.nvim_win_get_width(wins[2])
+        expect.equality(math.abs(a - b) <= 1, true)
+      end
+    end
+  end)
+
   it('creates missing parent directories on write', function()
     local dir = vim.fn.tempname()
     local file = dir .. '/a/b/file.txt'
@@ -48,4 +77,32 @@ describe('autocmds', function()
     expect.equality(vim.fn.filereadable(file), 1)
     vim.fn.delete(dir, 'rf')
   end)
+end)
+
+describe('last position', function()
+  before_each(function()
+    startup.setup()
+    startup.cmd('filetype off')
+    startup.cmd('luafile nvim/init.lua')
+    startup.cmd('filetype plugin indent on')
+  end)
+
+  -- The line a file named name opens on again, after leaving it on line 4.
+  local function reopened_line(name)
+    local dir = vim.fn.tempname()
+    vim.fn.mkdir(dir, 'p')
+    local file = dir .. '/' .. name
+    vim.fn.writefile({ '1', '2', '3', '4', '5' }, file)
+    startup.cmd('edit ' .. file)
+    startup.api.nvim_win_set_cursor(0, { 4, 0 })
+    startup.cmd('enew | bdelete #')
+    startup.cmd('edit ' .. file)
+    local line = startup.fn.line('.')
+    vim.fn.delete(dir, 'rf')
+    return line
+  end
+
+  it('is restored', function() expect.equality(reopened_line('notes.txt'), 4) end)
+
+  it('is skipped for a commit message', function() expect.equality(reopened_line('COMMIT_EDITMSG'), 1) end)
 end)

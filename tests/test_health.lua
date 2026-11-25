@@ -139,6 +139,23 @@ describe('health', function()
     vim.fn.delete(dir, 'rf')
   end)
 
+  it('gives all the probes one timeout together, not one each', function()
+    local dir = fake_node_scripts()
+    use_tools([[{
+      { 'fake-hang', version = true },
+      { 'fake-hang', version = true },
+      { 'fake-hang', version = true },
+      { 'fake-hang', version = true },
+    }]])
+    child.lua('require("config.health").timeout = 400')
+    local start = vim.uv.hrtime()
+    checkhealth()
+    local ms = (vim.uv.hrtime() - start) / 1e6
+    vim.fn.delete(dir, 'rf')
+    -- One timeout each would be at least 1600 ms.
+    expect.equality(ms < 1200, true)
+  end)
+
   it('lists every enabled language server', function()
     local enabled = child.lua_get('vim.tbl_keys(vim.lsp._enabled_configs)')
     table.sort(enabled)
