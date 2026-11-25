@@ -29,8 +29,7 @@ ai.setup({
   mappings = { around_next = '', inside_next = '', around_last = '', inside_last = '' },
 })
 
--- Moves, buffer-local where the filetype has a `textobjects` query.
-require('nvim-treesitter-textobjects').setup({ move = { set_jumps = true } })
+-- Moves, buffer-local where the filetype has a `textobjects` query. On the plugin's defaults (moves set jumps).
 local move = require('nvim-treesitter-textobjects.move')
 
 local objects = {
@@ -51,8 +50,8 @@ local function map_moves(buf)
         local lhs = dir.bracket .. (at_end and key:upper() or key)
         local method = at_end and dir.finish or dir.start
         vim.keymap.set({ 'n', 'x', 'o' }, lhs, function()
-          -- In a diff, ]c and [c (and ]C, [C) stay the builtin diff-hunk motions.
-          if key == 'c' and vim.wo.diff then return vim.cmd.normal({ lhs, bang = true }) end
+          -- In a diff, ]c and [c stay the builtin diff-hunk motions (]C and [C have no builtin).
+          if (lhs == ']c' or lhs == '[c') and vim.wo.diff then return vim.cmd.normal({ lhs, bang = true }) end
           move[method](object.query, 'textobjects')
         end, {
           buffer = buf,
@@ -68,6 +67,8 @@ vim.api.nvim_create_autocmd('FileType', {
   group = vim.api.nvim_create_augroup('config_textobjects', { clear = true }),
   callback = function(ev)
     local lang = vim.treesitter.language.get_lang(ev.match) or ev.match
-    if vim.treesitter.language.add(lang) and vim.treesitter.query.get(lang, 'textobjects') then map_moves(ev.buf) end
+    if vim.treesitter.language.add(lang) and require('plugins.treesitter').has_query(lang, 'textobjects') then
+      map_moves(ev.buf)
+    end
   end,
 })

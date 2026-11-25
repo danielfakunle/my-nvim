@@ -33,8 +33,6 @@ describe('conform', function()
     function()
       expect.equality(child.lua_get('require("conform").default_format_opts'), {
         timeout_ms = 3000,
-        async = false,
-        quiet = false,
         lsp_format = 'fallback',
       })
     end
@@ -141,6 +139,6 @@ describe('format keys', function()
       require('conform').format = function(opts) table.insert(_G.calls, opts) end
     ]])
     child.type_keys(' cF')
-    expect.equality(child.lua_get('_G.calls'), { { formatters = { 'injected' }, timeout_ms = 3000 } })
+    expect.equality(child.lua_get('_G.calls'), { { formatters = { 'injected' } } })
   end)
 end)

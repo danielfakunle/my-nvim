@@ -56,7 +56,7 @@ describe('snacks', function()
     expect.equality(child.lua_get('debug.getinfo(vim.ui.select, "S").source:find("snacks") ~= nil'), true)
   end)
 
-  it('maps the picker, buffer, words and terminal keys', function()
+  it('maps the picker, buffer and terminal keys', function()
     local expected = {
       { 'n', '<Space><Space>', 'Find Files (Root Dir)' },
       { 'n', '<Space>ff', 'Find Files (Root Dir)' },
@@ -64,8 +64,10 @@ describe('snacks', function()
       { 'n', '<Space>/', 'Grep (Root Dir)' },
       { 'n', '<Space>sg', 'Grep (Root Dir)' },
       { 'n', '<Space>sG', 'Grep (cwd)' },
+      { 'n', '<Space>sw', 'Visual selection or word (Root Dir)' },
       { 'x', '<Space>sw', 'Visual selection or word (Root Dir)' },
       { 'n', '<Space>sW', 'Visual selection or word (cwd)' },
+      { 'x', '<Space>sW', 'Visual selection or word (cwd)' },
       { 'n', '<Space>fr', 'Recent (Root Dir)' },
       { 'n', '<Space>fR', 'Recent (cwd)' },
       { 'n', '<Space>,', 'Buffers' },
@@ -98,10 +100,6 @@ describe('snacks', function()
       { 'n', '<Space>bd', 'Delete Buffer' },
       { 'n', '<Space>bo', 'Delete Other Buffers' },
       { 'n', '<Space>bi', 'Delete Invisible Buffers' },
-      { 'n', ']]', 'Next Reference' },
-      { 'n', '[[', 'Prev Reference' },
-      { 'n', '<M-n>', 'Next Reference' },
-      { 'n', '<M-p>', 'Prev Reference' },
       { 'n', '<Space>ft', 'Terminal (Root Dir)' },
       { 'n', '<Space>fT', 'Terminal (cwd)' },
       { 'n', '<C-/>', 'Terminal (Root Dir)' },
@@ -153,23 +151,36 @@ describe('snacks', function()
     expect.equality(calls(), { { 'bufdelete.delete' }, { 'bufdelete.other' }, { 'bufdelete.invisible' } })
   end)
 
-  it('jumps between references with words', function()
-    record({ 'words.jump' })
-    child.type_keys(']]', '2[[', '<M-n>', '<M-p>')
-    expect.equality(calls(), {
-      { 'words.jump', 1 },
-      { 'words.jump', -2 },
-      { 'words.jump', 1, true },
-      { 'words.jump', -1, true },
-    })
+  it('leaves <C-/> to a sidekick CLI terminal, and focuses the root terminal elsewhere', function()
+    record({ 'terminal.focus' })
+    local function press() return child.lua_get([[vim.fn.maparg('<C-/>', 't', false, true).callback()]]) end
+    child.bo.filetype = 'sidekick_terminal'
+    expect.equality(press(), '<C-/>')
+    child.bo.filetype = ''
+    expect.equality(press(), '')
+    expect.equality(child.lua_get('vim.wait(1000, function() return #_G.calls == 1 end)'), true)
   end)
 
-  it('tells rename about renames in the mini.files explorer', function()
+  it('moves to the neighbouring window from a split terminal, not a floating one', function()
+    local key = 'require("snacks").config.terminal.win.keys.nav_h[2]'
+    expect.equality(child.lua_get(key .. '({ is_floating = function() return true end })'), '<c-h>')
+    child.cmd('vsplit | wincmd l')
+    expect.equality(child.fn.winnr(), 2)
+    child.lua(key .. '({ is_floating = function() return false end })')
+    expect.equality(child.lua_get('vim.wait(1000, function() return vim.fn.winnr() == 1 end)'), true)
+  end)
+
+  it('tells rename about renames and moves in the mini.files explorer', function()
     record({ 'rename.on_rename_file' })
-    child.lua([[vim.api.nvim_exec_autocmds('User', {
-      pattern = 'MiniFilesActionRename',
-      data = { action = 'rename', from = '/tmp/a.lua', to = '/tmp/b.lua' },
-    })]])
-    expect.equality(calls(), { { 'rename.on_rename_file', '/tmp/a.lua', '/tmp/b.lua' } })
+    for _, event in ipairs({ 'MiniFilesActionRename', 'MiniFilesActionMove' }) do
+      child.lua(
+        [[vim.api.nvim_exec_autocmds('User', { pattern = ..., data = { from = '/tmp/a.lua', to = '/tmp/b.lua' } })]],
+        { event }
+      )
+    end
+    expect.equality(calls(), {
+      { 'rename.on_rename_file', '/tmp/a.lua', '/tmp/b.lua' },
+      { 'rename.on_rename_file', '/tmp/a.lua', '/tmp/b.lua' },
+    })
   end)
 end)

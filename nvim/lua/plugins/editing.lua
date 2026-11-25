@@ -4,7 +4,7 @@
 local map = vim.keymap.set
 
 -- Auto pairs on defaults, in the command line too.
-require('mini.pairs').setup({ modes = { insert = true, command = true, terminal = false } })
+require('mini.pairs').setup({ modes = { insert = true, command = true } })
 
 -- Surround on `gs*`, as in LazyVim. Sets its own maps with these descriptions.
 local surround = require('mini.surround')
@@ -21,27 +21,31 @@ surround.setup({
 -- mini.surround no longer maps this itself.
 map('n', 'gsn', surround.update_n_lines, { desc = 'Update Surround n_lines' })
 
--- [ and ] motions. The comment target is off so [c/]c stay diff-hunk motions, and the file target so
--- [f/]f are the treesitter function moves (plugins/textobjects.lua).
+-- [ and ] motions. The comment target is off so [c/]c are free for the treesitter class moves (diff hunks in a
+-- diff), and the file target so [f/]f are the treesitter function moves (plugins/textobjects.lua). The diagnostic
+-- moves show the float already (vim.diagnostic.config().float).
 local bracketed = require('mini.bracketed')
 bracketed.setup({
   comment = { suffix = '' },
   file = { suffix = '' },
-  diagnostic = { options = { float = true } },
 })
 
 for lhs, direction in pairs({ [']e'] = 'forward', ['[e'] = 'backward' }) do
   map(
     'n',
     lhs,
-    function() bracketed.diagnostic(direction, { severity = vim.diagnostic.severity.ERROR, float = true }) end,
+    function() bracketed.diagnostic(direction, { severity = vim.diagnostic.severity.ERROR }) end,
     { desc = (direction == 'forward' and 'Next' or 'Prev') .. ' Error' }
   )
 end
 
--- File explorer.
+-- File explorer. Hidden files show until g. hides them, in every explorer opened after that too.
+local show_hidden = true
+local function filter(entry) return show_hidden or not vim.startswith(entry.name, '.') end
+
 local files = require('mini.files')
 files.setup({
+  content = { filter = filter },
   windows = { preview = true, width_focus = 30, width_preview = 30 },
   mappings = {
     go_in = '<Right>',
@@ -58,13 +62,8 @@ local function current_file()
   return vim.uv.fs_stat(name) and name or nil
 end
 
-map('n', '<leader>e', function() files.open(current_file(), true) end, {
-  desc = 'Explorer (Directory of Current File)',
-})
-map('n', '<leader>E', function() files.open(vim.uv.cwd(), true) end, { desc = 'Explorer (cwd)' })
-
-local show_hidden = true
-local function filter(entry) return show_hidden or not vim.startswith(entry.name, '.') end
+map('n', '<leader>e', function() files.open(current_file()) end, { desc = 'Explorer (Directory of Current File)' })
+map('n', '<leader>E', function() files.open(vim.uv.cwd()) end, { desc = 'Explorer (cwd)' })
 
 local function toggle_hidden()
   show_hidden = not show_hidden

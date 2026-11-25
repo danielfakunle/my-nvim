@@ -24,7 +24,7 @@ M.keywords = {
 
 local highlighters = {}
 for word, group in pairs(M.keywords) do
-  -- %f[%w_] matches ripgrep's \b: no word character (letters, digits, _) right before the keyword.
+  -- %f[%w_] matches ripgrep's \b for ASCII: no word character (letters, digits, _) right before the keyword.
   highlighters[word:lower()] = { pattern = '%f[%w_]()' .. word .. '():', group = group }
 end
 

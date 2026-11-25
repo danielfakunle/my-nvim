@@ -64,6 +64,7 @@ local all_capabilities = {
   renameProvider = true,
   documentSymbolProvider = true,
   workspaceSymbolProvider = true,
+  documentHighlightProvider = true,
   workspace = { fileOperations = { willRename = { filters = { { pattern = { glob = '**' } } } } } },
 }
 
@@ -151,6 +152,10 @@ describe('lsp', function()
       { 'n', '<Space>cl', 'Lsp Info' },
       { 'n', '<Space>ss', 'LSP Symbols' },
       { 'n', '<Space>sS', 'LSP Workspace Symbols' },
+      { 'n', ']]', 'Next Reference' },
+      { 'n', '[[', 'Prev Reference' },
+      { 'n', '<M-n>', 'Next Reference' },
+      { 'n', '<M-p>', 'Prev Reference' },
     }
     for _, m in ipairs(expected) do
       expect.equality({ m[1], m[2], desc(m[1], m[2]), buffer_map(m[1], m[2]) }, { m[1], m[2], m[3], true })
@@ -163,7 +168,19 @@ describe('lsp', function()
     attach_lsp({ hoverProvider = true, codeActionProvider = { codeActionKinds = { 'quickfix' } } })
     expect.equality(desc('n', 'K'), 'Hover')
     expect.equality(desc('n', '<Space>ca'), 'Code Action')
-    for _, lhs in ipairs({ 'gd', 'gr', 'gI', 'gy', 'gD', 'gK', '<Space>cr', '<Space>co', '<Space>cR', '<Space>ss' }) do
+    for _, lhs in ipairs({
+      'gd',
+      'gr',
+      'gI',
+      'gy',
+      'gD',
+      'gK',
+      '<Space>cr',
+      '<Space>co',
+      '<Space>cR',
+      '<Space>ss',
+      ']]',
+    }) do
       expect.equality({ lhs, buffer_map('n', lhs) }, { lhs, false })
     end
   end)
@@ -179,6 +196,48 @@ describe('lsp', function()
       vim.wait(1000, function() return vim.fn.maparg('<Space>cr', 'n') ~= '' end)
     ]])
     expect.equality(buffer_map('n', '<Space>cr'), true)
+  end)
+
+  it('maps Organize Imports once the server registers code actions of that kind', function()
+    edit_file()
+    attach_lsp({})
+    expect.equality(buffer_map('n', '<Space>co'), false)
+    child.lua([[
+      _G.dispatchers.server_request('client/registerCapability', {
+        registrations = {
+          {
+            id = 'actions',
+            method = 'textDocument/codeAction',
+            registerOptions = { codeActionKinds = { 'source.organizeImports.ruff' } },
+          },
+        },
+      })
+      vim.wait(1000, function() return vim.fn.maparg('<Space>co', 'n') ~= '' end)
+    ]])
+    expect.equality(buffer_map('n', '<Space>co'), true)
+  end)
+
+  it('asks for source actions and organize imports with <leader>cA and <leader>co', function()
+    edit_file()
+    attach_lsp(all_capabilities)
+    child.lua('_G.actions = {}; vim.lsp.buf.code_action = function(opts) table.insert(_G.actions, opts) end')
+    child.type_keys(' cA', ' co')
+    local only = { 'source', 'source.organizeImports' }
+    for i, opts in ipairs(child.lua_get('_G.actions')) do
+      expect.equality(opts, { apply = true, context = { only = { only[i] }, diagnostics = {} } })
+    end
+    expect.equality(#child.lua_get('_G.actions'), 2)
+  end)
+
+  it("jumps to references in a filetype whose ftplugin maps ]] (python's)", function()
+    child.cmd('edit ' .. vim.fn.fnameescape(vim.fn.tempname() .. '.py'))
+    expect.equality(child.bo.filetype, 'python')
+    attach_lsp({ documentHighlightProvider = true })
+    child.lua('vim.wait(1000, function() return vim.fn.maparg("]]", "n", false, true).desc == "Next Reference" end)')
+    expect.equality(desc('n', ']]'), 'Next Reference')
+    child.lua('_G.jumps = {}; require("snacks").words.jump = function(...) table.insert(_G.jumps, { ... }) end')
+    child.type_keys(']]', '2[[', '<M-n>', '<M-p>')
+    expect.equality(child.lua_get('_G.jumps'), { { 1 }, { -2 }, { 1, true }, { -1, true } })
   end)
 
   it('turns on inlay hints for servers that offer them', function()

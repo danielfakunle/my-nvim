@@ -29,6 +29,18 @@ describe('treesitter', function()
     expect.equality(child.bo.indentexpr, "v:lua.require'nvim-treesitter'.indentexpr()")
   end)
 
+  it('gives a buffer whose filetype was set while hidden its folds when shown', function()
+    local buf = child.lua([[
+      local buf = vim.fn.bufadd(vim.fn.tempname() .. '.fish')
+      vim.fn.bufload(buf)
+      vim.bo[buf].filetype = 'fish'
+      return buf
+    ]])
+    child.cmd('tabnew | buffer ' .. buf)
+    expect.equality(child.wo.foldmethod, 'expr')
+    expect.equality(child.wo.foldexpr, 'v:lua.vim.treesitter.foldexpr()')
+  end)
+
   it('leaves filetypes without a parser alone', function()
     child.bo.filetype = 'no_such_filetype'
     expect.equality(child.lua_get('vim.treesitter.highlighter.active[vim.api.nvim_get_current_buf()] == nil'), true)

@@ -14,20 +14,18 @@ require('blink.cmp').setup({
     preset = 'enter',
     ['<C-y>'] = { 'select_and_accept' },
   },
-  appearance = { nerd_font_variant = 'mono' },
   completion = {
-    accept = { auto_brackets = { enabled = true } },
     menu = { draw = { treesitter = { 'lsp' } } },
     documentation = { auto_show = true, auto_show_delay_ms = 200 },
   },
+  -- blink's defaults, spelled out because "Completion" decided them.
   snippets = { preset = 'default' },
   sources = { default = { 'lsp', 'path', 'snippets', 'buffer' } },
   cmdline = {
-    keymap = { preset = 'cmdline', ['<Right>'] = false, ['<Left>'] = false },
+    keymap = { ['<Right>'] = false, ['<Left>'] = false },
     completion = {
       list = { selection = { preselect = false } },
       menu = { auto_show = function() return vim.fn.getcmdtype() == ':' end },
-      ghost_text = { enabled = true },
     },
   },
 })

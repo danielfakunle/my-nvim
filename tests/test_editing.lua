@@ -138,6 +138,11 @@ describe('files', function()
   it('maps the in-explorer keys', function()
     child.type_keys(' E')
     expect_descs({
+      { 'n', '<Right>', 'Go in entry' },
+      { 'n', '<CR>', 'Go in entry plus' },
+      { 'n', '<Left>', 'Go out of directory' },
+      { 'n', '<BS>', 'Go out of directory plus' },
+      { 'n', '_', 'Reset' },
       { 'n', 'g.', 'Toggle hidden files' },
       { 'n', 'gc', 'Set cwd' },
       { 'n', '<C-W>s', 'Open in horizontal split' },
@@ -156,6 +161,15 @@ describe('files', function()
     expect.equality(shows_hidden(), false)
     child.type_keys('g.')
     expect.equality(shows_hidden(), true)
+  end)
+
+  it('keeps hidden files hidden in the next explorer', function()
+    local dir = make_tree()
+    child.fn.chdir(dir)
+    child.type_keys(' E', 'g.')
+    child.lua('MiniFiles.close()')
+    child.lua('MiniFiles.open(..., false)', { dir })
+    expect.equality(shows_hidden(), false)
   end)
 
   it('sets the cwd to the directory of the entry with gc', function()

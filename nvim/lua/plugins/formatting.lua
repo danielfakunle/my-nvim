@@ -9,7 +9,8 @@ local format = require('util.format')
 local toggle = require('snacks.toggle')
 
 conform.setup({
-  default_format_opts = { timeout_ms = 3000, async = false, quiet = false, lsp_format = 'fallback' },
+  -- Synchronous and not quiet: conform's defaults.
+  default_format_opts = { timeout_ms = 3000, lsp_format = 'fallback' },
   formatters_by_ft = {},
   formatters = {
     injected = { options = { ignore_errors = true } },
@@ -27,7 +28,7 @@ map({ 'n', 'x' }, '<leader>cf', function() conform.format() end, { desc = 'Forma
 map(
   { 'n', 'x' },
   '<leader>cF',
-  function() conform.format({ formatters = { 'injected' }, timeout_ms = 3000 }) end,
+  function() conform.format({ formatters = { 'injected' } }) end,
   { desc = 'Format Injected Langs' }
 )
 

@@ -7,7 +7,8 @@ vim.pack.add({ 'https://github.com/neovim/nvim-lspconfig' }, { confirm = false }
 local Snacks = require('snacks')
 local picker = Snacks.picker
 
--- Snacks.rename sends willRenameFiles/didRenameFiles (mini.files renames, <leader>cR), so say we support them.
+-- Snacks.rename sends willRenameFiles/didRenameFiles (mini.files renames and moves, <leader>cR), so say we support
+-- them.
 vim.lsp.config('*', {
   capabilities = { workspace = { fileOperations = { didRename = true, willRename = true } } },
 })
@@ -29,8 +30,6 @@ end
 -- Diagnostics, as in LazyVim. The sign glyphs are LazyVim's Nerd Font icons (escaped, so they survive editing).
 local severity = vim.diagnostic.severity
 vim.diagnostic.config({
-  underline = true,
-  update_in_insert = false,
   virtual_text = { spacing = 4, source = 'if_many', prefix = '●' },
   severity_sort = true,
   float = { source = 'if_many' },
@@ -49,19 +48,20 @@ local function code_action(kind)
   return function() vim.lsp.buf.code_action({ apply = true, context = { only = { kind }, diagnostics = {} } }) end
 end
 
--- Whether a client on buf offers organize-imports code actions (statically or by registration).
+-- Whether a client on buf offers organize-imports code actions (statically or by registration). Through
+-- _provider_foreach, which reads both: 0.12 keys registrations by provider, so dynamic_capabilities:get() by
+-- method finds none.
 ---@param buf integer
 local function has_organize_imports(buf)
+  local found = false
   for _, client in ipairs(vim.lsp.get_clients({ bufnr = buf })) do
-    local kinds = vim.deepcopy(vim.tbl_get(client.server_capabilities, 'codeActionProvider', 'codeActionKinds') or {})
-    for _, reg in ipairs(client.dynamic_capabilities:get('textDocument/codeAction', { bufnr = buf }) or {}) do
-      vim.list_extend(kinds, vim.tbl_get(reg, 'registerOptions', 'codeActionKinds') or {})
-    end
-    for _, kind in ipairs(kinds) do
-      if kind:find('^source%.organizeImports') then return true end
-    end
+    client:_provider_foreach('textDocument/codeAction', function(cap)
+      for _, kind in ipairs(type(cap) == 'table' and cap.codeActionKinds or {}) do
+        if kind:find('^source%.organizeImports') then found = true end
+      end
+    end)
   end
-  return false
+  return found
 end
 
 -- 0.12 deprecates codelens.refresh(): enabling shows the lenses and keeps them refreshed.
@@ -91,6 +91,12 @@ local keys = {
   { '<leader>cl', function() picker.lsp_config() end, desc = 'Lsp Info' },
   { '<leader>ss', function() picker.lsp_symbols() end, desc = 'LSP Symbols', has = 'textDocument/documentSymbol' },
   { '<leader>sS', function() picker.lsp_workspace_symbols() end, desc = 'LSP Workspace Symbols', has = 'workspace/symbol' },
+  -- Snacks words: references to the word under the cursor. Buffer-local, so they win over ftplugins' ]] and [[
+  -- (python, markdown, ...), which stay where no server highlights references.
+  { ']]', function() Snacks.words.jump(vim.v.count1) end, desc = 'Next Reference', has = 'textDocument/documentHighlight' },
+  { '[[', function() Snacks.words.jump(-vim.v.count1) end, desc = 'Prev Reference', has = 'textDocument/documentHighlight' },
+  { '<a-n>', function() Snacks.words.jump(vim.v.count1, true) end, desc = 'Next Reference', has = 'textDocument/documentHighlight' },
+  { '<a-p>', function() Snacks.words.jump(-vim.v.count1, true) end, desc = 'Prev Reference', has = 'textDocument/documentHighlight' },
 }
 
 for _, key in ipairs(keys) do

@@ -32,6 +32,20 @@ describe('ts-comments', function()
     expect.equality(child.api.nvim_buf_get_lines(0, 1, 2, false), { 'const b = 2' })
   end)
 
+  -- plugins/comments.lua relies on this: 0.12's gc reads JSX's commentstring from the query metadata, not ts-comments.
+  it("gets JSX's commentstring from nvim-treesitter's query metadata", function()
+    child.cmd('setfiletype typescriptreact')
+    child.api.nvim_buf_set_lines(0, 0, -1, false, { 'const a = (', '  <div>', '    <span />', '  </div>', ')' })
+    local found = child.lua_get([[(function()
+      vim.treesitter.get_parser(0):parse(true)
+      for _, cap in ipairs(vim.treesitter.get_captures_at_pos(0, 2, 4)) do
+        local cs = cap.metadata['bo.commentstring'] or (cap.metadata[cap.id] or {})['bo.commentstring']
+        if cs then return cs end
+      end
+    end)()]])
+    expect.equality(found, '{/* %s */}')
+  end)
+
   it('comments JSX in tsx with gcc', function()
     child.cmd('setfiletype typescriptreact')
     child.api.nvim_buf_set_lines(0, 0, -1, false, { 'const a = (', '  <div>', '    <span />', '  </div>', ')' })

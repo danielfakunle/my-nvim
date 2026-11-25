@@ -85,22 +85,25 @@ map('n', '<leader>bd', function() Snacks.bufdelete() end, { desc = 'Delete Buffe
 map('n', '<leader>bo', function() Snacks.bufdelete.other() end, { desc = 'Delete Other Buffers' })
 map('n', '<leader>bi', function() Snacks.bufdelete.invisible() end, { desc = 'Delete Invisible Buffers' })
 
--- Words: jump between LSP references to the word under the cursor
-map('n', ']]', function() Snacks.words.jump(vim.v.count1) end, { desc = 'Next Reference' })
-map('n', '[[', function() Snacks.words.jump(-vim.v.count1) end, { desc = 'Prev Reference' })
-map('n', '<a-n>', function() Snacks.words.jump(vim.v.count1, true) end, { desc = 'Next Reference' })
-map('n', '<a-p>', function() Snacks.words.jump(-vim.v.count1, true) end, { desc = 'Prev Reference' })
+-- Words' reference jumps (]], [[, <a-n>, <a-p>) are buffer-local LSP keys (plugins/lsp.lua).
 
 -- Terminal. <C-_> is what many terminals send for <C-/>.
 map('n', '<leader>ft', function() Snacks.terminal(nil, { cwd = root() }) end, { desc = 'Terminal (Root Dir)' })
 map('n', '<leader>fT', function() Snacks.terminal() end, { desc = 'Terminal (cwd)' })
 local function focus_root() Snacks.terminal.focus(nil, { cwd = root() }) end
-map({ 'n', 't' }, '<C-/>', focus_root, { desc = 'Terminal (Root Dir)' })
-map({ 'n', 't' }, '<C-_>', focus_root, { desc = 'Terminal (Root Dir)' })
+for _, lhs in ipairs({ '<C-/>', '<C-_>' }) do
+  map('n', lhs, focus_root, { desc = 'Terminal (Root Dir)' })
+  -- A sidekick CLI terminal (Claude Code, opencode) gets the key itself. Snacks terminals map their own (hide).
+  map('t', lhs, function()
+    if vim.bo.filetype == 'sidekick_terminal' then return lhs end
+    vim.schedule(focus_root)
+    return ''
+  end, { expr = true, desc = 'Terminal (Root Dir)' })
+end
 
 -- Rename: renames and moves in the mini.files explorer tell LSP servers (willRenameFiles/didRenameFiles).
 vim.api.nvim_create_autocmd('User', {
   group = vim.api.nvim_create_augroup('config_snacks_rename', { clear = true }),
-  pattern = 'MiniFilesActionRename',
+  pattern = { 'MiniFilesActionRename', 'MiniFilesActionMove' },
   callback = function(ev) Snacks.rename.on_rename_file(ev.data.from, ev.data.to) end,
 })
