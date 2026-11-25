@@ -53,7 +53,7 @@ local function formatting_after_init(server)
   return child.lua(
     [[
     local client = { server_capabilities = { documentFormattingProvider = true, documentRangeFormattingProvider = true } }
-    vim.lsp.config[...].on_init(client)
+    vim.lsp.config[...].on_init(client, {})
     return client.server_capabilities
   ]],
     { server }

@@ -42,8 +42,8 @@ local function attach_lsp(capabilities)
       }
     end
     vim.lsp.start({ name = 'fake', cmd = server, root_dir = vim.fn.getcwd() })
-    vim.wait(1000, function() return #vim.lsp.get_clients({ bufnr = 0 }) > 0 end)
-    vim.wait(1000, function() return vim.fn.maparg('<Space>cl', 'n') ~= '' end)
+    assert(vim.wait(1000, function() return #vim.lsp.get_clients({ bufnr = 0 }) > 0 end), 'fake server never attached')
+    assert(vim.wait(1000, function() return vim.fn.maparg('<Space>cl', 'n') ~= '' end), 'LSP keymaps never set')
   ]],
     { capabilities }
   )

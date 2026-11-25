@@ -50,7 +50,7 @@ local function attach_lsp(root_dir, folders)
       return { uri = vim.uri_from_fname(dir), name = dir }
     end, folders) or nil
     vim.lsp.start({ name = 'fake' .. vim.uv.hrtime(), cmd = server, root_dir = root_dir, workspace_folders = workspace_folders })
-    vim.wait(1000, function() return #vim.lsp.get_clients({ bufnr = 0 }) > 0 end)
+    assert(vim.wait(1000, function() return #vim.lsp.get_clients({ bufnr = 0 }) > 0 end), 'fake server never attached')
   ]],
     { root_dir, folders or vim.NIL }
   )

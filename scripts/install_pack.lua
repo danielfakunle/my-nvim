@@ -9,8 +9,8 @@ vim.pack.update(nil, { target = 'lockfile', force = true })
 -- The config's parser install is async and `-l` exits when this script ends, so wait for it here.
 -- update() then rebuilds any parser whose revision the (possibly just synced) plugin pins differently.
 local ts = require('nvim-treesitter')
-ts.install(require('plugins.treesitter').parsers):wait(10 * 60 * 1000)
-ts.update():wait(10 * 60 * 1000)
+assert(ts.install(require('plugins.treesitter').parsers):wait(10 * 60 * 1000), 'treesitter: a parser failed to install')
+assert(ts.update():wait(10 * 60 * 1000), 'treesitter: a parser failed to update')
 
 -- blink.cmp fetches its prebuilt fuzzy binary on setup(), asynchronously. Let that first check finish (it
 -- ends in completion.setup()), then check again for the revision the lockfile sync left on disk, so the

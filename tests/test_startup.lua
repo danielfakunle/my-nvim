@@ -69,8 +69,7 @@ describe('startup', function()
   end)
 
   it('leaves the lockfile unchanged', function()
-    local before = vim.fn.readfile(lockfile)
-    child.setup()
-    expect.equality(vim.fn.readfile(lockfile), before)
+    -- Against the lockfile from before any test child sourced the config (scripts/test_init.lua).
+    expect.equality(vim.fn.readfile(lockfile), vim.g.lockfile_at_start)
   end)
 end)

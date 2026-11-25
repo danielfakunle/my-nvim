@@ -9,6 +9,11 @@ describe('treesitter', function()
   it('loads every listed parser', function()
     local parsers = child.lua_get("require('plugins.treesitter').parsers")
     expect.equality(#parsers > 0, true)
+    -- From deps/xdg, not just Neovim's bundled copy (lua, markdown, query, vim, vimdoc).
+    local installed = child.lua_get("require('nvim-treesitter.config').get_installed('parsers')")
+    for _, lang in ipairs(parsers) do
+      expect.equality({ lang, vim.list_contains(installed, lang) }, { lang, true })
+    end
     for _, lang in ipairs(parsers) do
       local ok = child.lua_get('vim.treesitter.language.add(...) == true', { lang })
       if not ok then error('parser does not load: ' .. lang) end

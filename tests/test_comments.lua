@@ -112,6 +112,7 @@ describe('TODO search', function()
   end)
 
   it('finds keywords in a file with that pattern', function()
+    if vim.fn.executable('rg') == 0 then MiniTest.skip('rg is not installed') end
     local pattern =
       child.lua_get([[require('plugins.comments').pattern(vim.tbl_keys(require('plugins.comments').keywords))]])
     local file = child.fn.tempname()

@@ -39,9 +39,10 @@ local function make_repo()
   child.fn.mkdir(dir, 'p')
   local file = dir .. '/file.txt'
   child.fn.writefile({ 'a', 'b', 'c', 'd', 'e' }, file)
-  child.fn.system({ 'git', '-C', dir, 'init', '-q' })
-  child.fn.system({ 'git', '-C', dir, 'add', 'file.txt' })
-  child.fn.system({ 'git', '-C', dir, '-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-qm', 'init' })
+  for _, args in ipairs({ { 'init', '-q' }, { 'add', 'file.txt' }, { 'commit', '-qm', 'init' } }) do
+    child.fn.system(vim.list_extend({ 'git', '-C', dir, '-c', 'user.name=t', '-c', 'user.email=t@t' }, args))
+    expect.equality({ args[1], child.v.shell_error }, { args[1], 0 })
+  end
   child.fn.writefile({ 'a', 'b', 'C', 'D', 'e' }, file)
   return file
 end

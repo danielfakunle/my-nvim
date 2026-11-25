@@ -164,8 +164,13 @@ describe('files', function()
     -- gc shares a prefix with the global gcc/gco/gcO, so it fires after 'timeoutlen'.
     child.o.timeoutlen = 10
     child.type_keys(' e', 'gc')
-    vim.uv.sleep(50)
-    expect.equality(child.fn.getcwd(), dir .. '/sub')
+    -- Poll: the child is blocked (no RPC) until 'timeoutlen' resolves the mapping.
+    local set = vim.wait(
+      2000,
+      function() return not child.api.nvim_get_mode().blocking and child.fn.getcwd() == dir .. '/sub' end,
+      10
+    )
+    expect.equality({ set, child.fn.getcwd() }, { true, dir .. '/sub' })
   end)
 
   it('opens the entry in a split with <C-w>v', function()

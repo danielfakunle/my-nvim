@@ -2,13 +2,15 @@ DEPS_DIR := deps
 MINI_DIR := $(DEPS_DIR)/mini.nvim
 XDG_DIR := $(DEPS_DIR)/xdg
 
-.PHONY: install install_pack require_deps clean test test_file lint typecheck check format format_fix
+.PHONY: install install_mini install_pack require_deps clean test test_file lint typecheck check format format_fix
 
-$(MINI_DIR):
-	mkdir -p $(DEPS_DIR)
-	git clone --filter=blob:none https://github.com/nvim-mini/mini.nvim $(MINI_DIR)
+install: install_mini install_pack
 
-install: $(MINI_DIR) install_pack
+# The test runner, at the lockfile's mini.nvim revision. Needs the network.
+install_mini:
+	test -d $(MINI_DIR) || { mkdir -p $(DEPS_DIR) && git clone --filter=blob:none https://github.com/nvim-mini/mini.nvim $(MINI_DIR); }
+	git -C $(MINI_DIR) fetch -q origin
+	git -C $(MINI_DIR) checkout -q "$$(nvim --clean --headless -l scripts/locked_rev.lua mini.nvim)"
 
 # Isolated XDG tree for tests: plugins at their lockfile revisions, the config symlinked in. Needs the network.
 install_pack:
@@ -16,18 +18,20 @@ install_pack:
 	ln -sfn ../../../nvim $(XDG_DIR)/config/nvim
 	nvim --clean --headless -l scripts/install_pack.lua
 
-# Tests stay offline: they never install anything, so fail fast when the deps are missing.
+# Tests stay offline: they never install anything, so fail fast when the deps are missing or incomplete.
 require_deps:
-	@test -d $(MINI_DIR) -a -d $(XDG_DIR) || { echo "missing $(MINI_DIR) or $(XDG_DIR): run 'make install'" >&2; exit 1; }
+	@test -d $(MINI_DIR) && test -d $(XDG_DIR) || { echo "missing $(MINI_DIR) or $(XDG_DIR): run 'make install'" >&2; exit 1; }
+	@nvim --clean --headless -l scripts/check_deps.lua
 
 test: require_deps
-	nvim --headless --noplugin -u ./scripts/minimal_init.lua -c "lua MiniTest.run()"
+	nvim --headless --noplugin -u ./scripts/test_init.lua -c "lua MiniTest.run()"
 
 test_file: require_deps
-	nvim --headless --noplugin -u ./scripts/minimal_init.lua -c "lua MiniTest.run_file('$(FILE)')"
+	@test -n "$(FILE)" || { echo "usage: make test_file FILE=tests/test_foo.lua" >&2; exit 1; }
+	nvim --headless --noplugin -u ./scripts/test_init.lua -c "lua MiniTest.run_file('$(FILE)')"
 
 typecheck:
-	VIMRUNTIME="$${VIMRUNTIME:-$$(nvim --clean --headless --cmd 'lua io.write(vim.env.VIMRUNTIME)' --cmd 'quit')}" lua-language-server --check "$(PWD)" --checklevel=Warning --configpath="$(PWD)/.luarc.json"
+	VIMRUNTIME="$${VIMRUNTIME:-$$(nvim --clean --headless --cmd 'lua io.write(vim.env.VIMRUNTIME)' --cmd 'quit')}" lua-language-server --check "$(CURDIR)" --checklevel=Warning --configpath="$(CURDIR)/.luarc.json"
 	@echo
 
 lint:

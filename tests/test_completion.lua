@@ -15,8 +15,8 @@ end)
 
 teardown(function() child.stop() end)
 
--- A file buffer holding lines (blink's buffer source skips 'buftype' buffers), with 'filetype' ft. No server is
--- enabled for any filetype yet.
+-- A file buffer holding lines (blink's buffer source skips 'buftype' buffers), with 'filetype' ft. No real server
+-- starts for it (tests/helpers.lua).
 local function scratch(lines, ft)
   child.cmd('edit ' .. vim.fn.fnameescape(vim.fn.tempname()))
   child.api.nvim_buf_set_lines(0, 0, -1, false, lines)

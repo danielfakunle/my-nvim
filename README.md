@@ -47,9 +47,10 @@ on purpose (sidekick is used for the CLI terminal only).
 `~/.config/nvim` points at `nvim/`, so every edit on `main` is live in the editor. Work on a branch in its own
 worktree.
 
-- `make install`: clone mini.nvim (the test runner) into `deps/` and build `deps/xdg/`, the tests' isolated
-  plugin tree, from the lockfile. Needs the network.
-- `make check`: format (stylua), lint (luacheck), typecheck (lua-language-server), then the tests. Offline.
+- `make install`: clone mini.nvim (the test runner) into `deps/` at its locked revision and build `deps/xdg/`, the
+  tests' isolated plugin tree (plugins, parsers, blink's binary), from the lockfile. Needs the network.
+- `make check`: format (stylua), lint (luacheck), typecheck (lua-language-server), then the tests. Offline: the
+  tests refuse to start when anything in `deps/` is missing, and never reach the network.
 - `make test_file FILE=tests/test_foo.lua`: one test file.
 - `make format_fix`: apply stylua.
 
