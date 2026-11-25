@@ -1,0 +1,166 @@
+local expect = MiniTest.expect
+local child = require('tests.helpers').new_config_neovim()
+
+before_each(function() child.setup() end)
+
+teardown(function() child.stop() end)
+
+-- The lines :checkhealth config writes. It reports whichever tools this machine has: tests never check those.
+local function checkhealth()
+  child.cmd('checkhealth config')
+  return child.api.nvim_buf_get_lines(0, 0, -1, false)
+end
+
+-- An executable script at path.
+local function script(path, lines)
+  vim.fn.mkdir(vim.fs.dirname(path), 'p')
+  vim.fn.writefile(lines, path)
+  vim.fn.setfperm(path, 'rwxr-xr-x')
+end
+
+-- Fake Node scripts on the child's PATH: one on a Node that runs, one on a Node that doesn't, one via env.
+local function fake_node_scripts()
+  local dir = vim.fn.tempname()
+  script(dir .. '/good/node', { '#!/bin/sh', 'echo v1.2.3' })
+  script(dir .. '/bad/node', { '#!/bin/sh', 'echo "Library not loaded" >&2', 'exit 1' })
+  script(dir .. '/bin/fake-node-ok', { '#!' .. dir .. '/good/node' })
+  script(dir .. '/bin/fake-node-broken', { '#!' .. dir .. '/bad/node' })
+  script(dir .. '/bin/fake-node-env', { '#!/usr/bin/env node' })
+  script(dir .. '/bin/fake-hang', { '#!/bin/sh', 'sleep 5' })
+  child.lua('vim.env.PATH = ... .. ":" .. vim.env.PATH', { dir .. '/bin:' .. dir .. '/good' })
+  return dir
+end
+
+local function has_line(lines, pattern)
+  return vim.iter(lines):any(function(line) return line:find(pattern) ~= nil end)
+end
+
+-- Replace the tool table with one fake feature (Lua source for its tools list: mixed tables can't cross RPC), so
+-- the report doesn't depend on what's installed.
+local function use_tools(tools)
+  child.lua(('require("config.health").features = { { name = "Fake", tools = %s } }'):format(tools))
+end
+
+-- The formulas of every `brew install` line in the README with (true) or without (false) --cask, sorted.
+local function readme_formulas(cask)
+  local formulas = {}
+  for _, line in ipairs(vim.fn.readfile('README.md')) do
+    local args = line:match('^brew install (.+)$')
+    if args and (args:find('^%-%-cask ') ~= nil) == cask then
+      vim.list_extend(formulas, vim.split(args:gsub('^%-%-cask ', ''), ' ', { trimempty = true }))
+    end
+  end
+  table.sort(formulas)
+  return formulas
+end
+
+local function table_formulas(cask)
+  local formulas = child.lua(
+    [[
+    local cask, set = ...
+    for _, feature in ipairs(require('config.health').features) do
+      for _, tool in ipairs(feature.tools) do
+        local formula = cask and tool.cask or not cask and tool.brew
+        if formula then set[formula] = true end
+      end
+    end
+    local list = vim.tbl_keys(set)
+    table.sort(list)
+    return list
+  ]],
+    { cask, {} }
+  )
+  return formulas
+end
+
+-- Every name the tool table lists under field (lsp or formatters).
+local function listed(field)
+  return child.lua(
+    [[
+    local field, set = ...
+    for _, feature in ipairs(require('config.health').features) do
+      for _, tool in ipairs(feature.tools) do
+        for _, name in ipairs(tool[field] or {}) do set[name] = true end
+      end
+    end
+    local list = vim.tbl_keys(set)
+    table.sort(list)
+    return list
+  ]],
+    { field, {} }
+  )
+end
+
+describe('health', function()
+  it('runs :checkhealth config without Lua errors', function()
+    local lines = checkhealth()
+    expect.equality(has_line(lines, 'Failed to run healthcheck'), false)
+    expect.equality(has_line(lines, '^config:'), true)
+    expect.equality(has_line(lines, '^Treesitter'), true)
+    expect.equality(child.v.errmsg, '')
+  end)
+
+  it('reports found, missing, optional, broken and project tools', function()
+    local dir = fake_node_scripts()
+    use_tools([[{
+      { 'nvim', version = true },
+      { 'no-such-tool-xyz', brew = 'no-such-formula' },
+      { 'no-such-optional-xyz', brew = 'optional-formula', optional = true },
+      { 'false', version = true },
+      { 'some-project-tool', project = true },
+      { 'fake-node-ok' },
+      { 'fake-node-broken' },
+      { 'fake-node-env' },
+      { 'fake-hang', version = true },
+    }]])
+    child.lua('require("config.health").timeout = 200')
+    local lines = checkhealth()
+    expect.equality(has_line(lines, '^Fake'), true)
+    expect.equality(has_line(lines, 'OK %`nvim%` %d+%.%d+'), true)
+    expect.equality(has_line(lines, 'WARNING %`no%-such%-tool%-xyz%` not found'), true)
+    expect.equality(has_line(lines, 'brew install no%-such%-formula'), true)
+    expect.equality(
+      has_line(lines, '^%- %`no%-such%-optional%-xyz%` not found %(optional%) %(%`brew install optional%-formula%`%)'),
+      true
+    )
+    expect.equality(has_line(lines, 'ERROR %`false%` is installed but %`false %-%-version%` failed'), true)
+    expect.equality(has_line(lines, '^%- %`some%-project%-tool%`: project tool'), true)
+    expect.equality(has_line(lines, 'OK %`fake%-node%-ok%` found %(Node 1%.2%.3%)'), true)
+    expect.equality(has_line(lines, 'OK %`fake%-node%-env%` found %(Node 1%.2%.3%)'), true)
+    local broken = ("ERROR %%`fake%%-node%%-broken%%` is installed but its Node, %%`%s%%`, doesn't run: Library not loaded"):format(
+      vim.pesc(dir .. '/bad/node')
+    )
+    expect.equality(has_line(lines, broken), true)
+    expect.equality(
+      has_line(lines, 'ERROR %`fake%-hang%` is installed but %`fake%-hang %-%-version%` failed: timed out'),
+      true
+    )
+    vim.fn.delete(dir, 'rf')
+  end)
+
+  it('lists every enabled language server', function()
+    local enabled = child.lua_get('vim.tbl_keys(vim.lsp._enabled_configs)')
+    table.sort(enabled)
+    expect.equality(listed('lsp'), enabled)
+  end)
+
+  it('lists every formatter conform runs', function()
+    local used = child.lua([[
+      local set = { oxfmt = true, prettier = true } -- util.web_format's two
+      for _, entry in pairs(require('conform').formatters_by_ft) do
+        if type(entry) == 'table' then
+          for _, name in ipairs(entry) do set[name] = true end
+        end
+      end
+      local list = vim.tbl_keys(set)
+      table.sort(list)
+      return list
+    ]])
+    expect.equality(listed('formatters'), used)
+  end)
+
+  it('matches the README brew lines', function()
+    expect.equality(readme_formulas(false), table_formulas(false))
+    expect.equality(readme_formulas(true), table_formulas(true))
+  end)
+end)
