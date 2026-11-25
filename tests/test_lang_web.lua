@@ -142,4 +142,15 @@ describe('tailwindcss', function()
     expect.equality(tailwind_root('repo/index.html'), vim.NIL)
     expect.equality(tailwind_root('nothing/a.css'), vim.NIL)
   end)
+
+  it('looks for the monorepo root no higher than the git repo', function()
+    -- A stray workspace marker above the repo, as in ~/Developer.
+    tree({ ['turbo.json'] = '{}', ['repo/.git/HEAD'] = 'ref: refs/heads/main', ['repo/package.json'] = '{}' })
+    expect.equality(tailwind_root('repo/index.html'), vim.NIL)
+  end)
+
+  it('counts only a top-level "workspaces" field', function()
+    tree({ ['app/.git/HEAD'] = 'x', ['app/package.json'] = vim.json.encode({ config = { workspaces = {} } }) })
+    expect.equality(tailwind_root('app/a.tsx'), vim.NIL)
+  end)
 end)

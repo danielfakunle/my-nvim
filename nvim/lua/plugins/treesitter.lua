@@ -2,13 +2,13 @@
 -- Needs the tree-sitter CLI and a C compiler to build parsers (`brew install tree-sitter-cli`).
 local M = {}
 
--- Parsers bundled with Neovim (lua, markdown, query, vim, vimdoc) are listed too, so they match the plugin's queries.
--- No jsonc (json covers it) or tailwind (LSP-only) parser exists.
+-- Parsers bundled with Neovim (lua, markdown, markdown_inline, query, vim, vimdoc) are listed too, so they match the
+-- plugin's queries. No jsonc (json covers it), less or tailwind (LSP-only) parser exists.
 M.parsers = {
   -- stylua: ignore start
   'bash', 'css', 'diff', 'fish', 'git_config', 'git_rebase', 'gitcommit', 'gitignore', 'html', 'javascript', 'jsdoc',
-  'json', 'lua', 'luadoc', 'luap', 'markdown', 'markdown_inline', 'printf', 'python', 'query', 'regex', 'toml', 'tsx',
-  'typescript', 'vim', 'vimdoc', 'yaml',
+  'json', 'json5', 'lua', 'luadoc', 'luap', 'markdown', 'markdown_inline', 'printf', 'python', 'query', 'regex',
+  'scss', 'toml', 'tsx', 'typescript', 'vim', 'vimdoc', 'yaml',
   -- stylua: ignore end
 }
 

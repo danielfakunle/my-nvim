@@ -29,25 +29,29 @@ local tailwind_markers = {
 
 local monorepo_markers = { 'pnpm-workspace.yaml', 'turbo.json', 'nx.json' }
 
+-- Whether file is a package.json with a top-level "workspaces" field.
 ---@param file string
----@param pattern string A Lua pattern.
-local function file_contains(file, pattern)
+local function has_workspaces(file)
   local fd = io.open(file, 'r')
   if not fd then return false end
   local text = fd:read('*a')
   fd:close()
-  return text:find(pattern) ~= nil
+  local ok, pkg = pcall(vim.json.decode, text)
+  return ok and type(pkg) == 'table' and type(pkg.workspaces) == 'table'
 end
 
--- The nearest JS monorepo root above dir: a workspace marker, or a package.json with a "workspaces" field.
+-- The nearest JS monorepo root above dir, no higher than its git repo: a workspace marker, or a package.json with
+-- a "workspaces" field. (A stray turbo.json in ~/Developer mustn't start the server for every repo below it.)
 ---@param dir string
 ---@return string?
 local function monorepo_root(dir)
+  local top = vim.fs.root(dir, '.git')
   for parent in vim.fs.parents(dir .. '/_') do
     for _, marker in ipairs(monorepo_markers) do
       if vim.uv.fs_stat(parent .. '/' .. marker) then return parent end
     end
-    if file_contains(parent .. '/package.json', '"workspaces"%s*:') then return parent end
+    if has_workspaces(parent .. '/package.json') then return parent end
+    if parent == top then return nil end
   end
 end
 

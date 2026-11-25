@@ -37,6 +37,26 @@ describe('markdown', function()
   end)
 end)
 
+-- gcc on a line of a new buffer of filetype ft, with treesitter on (plugins/treesitter.lua starts it).
+local function comment_line(ft)
+  child.cmd('enew')
+  child.bo.filetype = ft
+  child.api.nvim_buf_set_lines(0, 0, -1, false, { 'hello world' })
+  expect.equality(child.lua_get('vim.treesitter.highlighter.active[vim.api.nvim_get_current_buf()] ~= nil'), true)
+  child.type_keys('gcc')
+  return child.api.nvim_get_current_line()
+end
+
+describe('comments', function()
+  -- Both in one child: markdown and mdx share the markdown parser, and with it the filetypes 0.12's gc reads
+  -- commentstrings from, so neither may pick up the other's.
+  it('uses HTML comments in markdown and JSX comments in mdx', function()
+    expect.equality(comment_line('markdown'), '<!-- hello world -->')
+    expect.equality(comment_line('mdx'), '{/* hello world */}')
+    expect.equality(comment_line('markdown'), '<!-- hello world -->')
+  end)
+end)
+
 describe('mdx', function()
   it(
     'is its own filetype',

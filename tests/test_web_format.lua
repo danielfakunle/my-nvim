@@ -86,6 +86,17 @@ describe('web_format.formatters()', function()
     end
   end)
 
+  it('lets the nearer config win in a monorepo', function()
+    tree({ ['repo/.oxfmtrc.json'] = '{}', ['repo/packages/web/.prettierrc'] = '{}' })
+    install_prettier('repo')
+    expect.equality(formatters('repo/packages/web/a.ts'), prettier)
+    expect.equality(formatters('repo/packages/api/a.ts'), oxfmt)
+    tree({ ['mono/.prettierrc'] = '{}', ['mono/packages/web/.oxfmtrc.json'] = '{}' })
+    install_prettier('mono')
+    expect.equality(formatters('mono/packages/web/a.ts'), oxfmt)
+    expect.equality(formatters('mono/packages/api/a.ts'), prettier)
+  end)
+
   it('skips formatting with a warning when the configured Prettier is not installed', function()
     tree({ ['app/.prettierrc'] = '{}' })
     expect.equality(formatters('app/a.ts'), skipped)

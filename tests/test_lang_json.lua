@@ -28,13 +28,33 @@ local function web_format(ft)
   return child.lua_get('require("conform").formatters_by_ft[...] == require("util.web_format").formatters', { ft })
 end
 
--- The settings a server's before_init leaves on a copy of its resolved config (as at server start).
-local function settings_after_before_init(server)
+-- What a started server is sent: the size of client.settings.json.schemas (what didChangeConfiguration
+-- sends) and of the schemas in the answer to its workspace/configuration request. The server is an in-process fake.
+local function schemas_sent(server)
   return child.lua(
     [[
-    local config = vim.deepcopy(vim.lsp.config[...])
-    config.before_init({}, config)
-    return config.settings
+    local config = vim.lsp.config[...]
+    config.root_dir = vim.fn.getcwd()
+    config.cmd = function(dispatchers)
+      local closing = false
+      return {
+        request = function(method, _, callback)
+          callback(nil, method == 'initialize' and { capabilities = {} } or vim.NIL)
+          return true, 1
+        end,
+        notify = function(method)
+          if method == 'exit' then dispatchers.on_exit(0, 15) end
+          return true
+        end,
+        is_closing = function() return closing end,
+        terminate = function() closing = true end,
+      }
+    end
+    local id = assert(vim.lsp.start(config, { attach = false }))
+    local client = assert(vim.lsp.get_client_by_id(id))
+    local ctx = { client_id = id, method = 'workspace/configuration' }
+    local answer = vim.lsp.handlers['workspace/configuration'](nil, { items = { { section = 'json' } } }, ctx)
+    return { #(client.settings.json.schemas or {}), #(answer[1].schemas or {}) }
   ]],
     { server }
   )
@@ -43,12 +63,11 @@ end
 describe('json', function()
   it('enables jsonls', function() expect.equality(child.lua_get('vim.lsp.is_enabled("jsonls")'), true) end)
 
-  it("validates against SchemaStore.nvim's catalog, loaded at server start", function()
-    local settings = settings_after_before_init('jsonls')
-    expect.equality(settings.json.validate, { enable = true })
-    expect.equality(#settings.json.schemas, child.lua_get('#require("schemastore").json.schemas()'))
-    expect.equality(#settings.json.schemas > 100, true)
-    expect.equality(child.lua_get('vim.lsp.config.jsonls.settings.json.schemas'), vim.NIL)
+  it("sends the server SchemaStore.nvim's catalog, loaded at server start", function()
+    local count = child.lua_get('#require("schemastore").json.schemas()')
+    expect.equality(count > 100, true)
+    expect.equality(child.lua_get('vim.lsp.config.jsonls.settings.json'), { validate = { enable = true } })
+    expect.equality(schemas_sent('jsonls'), { count, count })
   end)
 
   it('turns off LSP formatting', function()

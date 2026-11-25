@@ -2,12 +2,21 @@
 -- (TypeScript 7's native server) unless the project is on an older TypeScript, which gets vtsls instead.
 --
 -- Walks up from the buffer for an installed node_modules/typescript and reads its version. Failing that, takes the
--- lower bound of the nearest package.json typescript range. Otherwise unknown. Answers are remembered per directory.
+-- lower bound of the nearest package.json typescript range. Otherwise unknown. Answers are remembered per directory
+-- until a package.json is written or Neovim regains focus (back from an install in another terminal).
 
 local M = {}
 
 ---@type table<string, integer|false>
 local cache = {}
+
+vim.api.nvim_create_autocmd({ 'FocusGained', 'BufWritePost' }, {
+  group = vim.api.nvim_create_augroup('config_ts_version', { clear = true }),
+  desc = 'Forget the TypeScript versions read so far',
+  callback = function(ev)
+    if ev.event == 'FocusGained' or vim.fs.basename(ev.match) == 'package.json' then cache = {} end
+  end,
+})
 
 ---@param file string
 ---@return table?

@@ -1,5 +1,6 @@
 -- The formatter rule for every filetype oxfmt covers (see "Formatter and linter per language"): oxfmt by default,
--- the project's own Prettier when the project has a Prettier config and no oxfmt config. Prettier is a project
+-- the project's own Prettier when the project has a Prettier config and no oxfmt config. In a monorepo the nearer
+-- config wins (a package's .prettierrc beats a repo-wide oxfmt config, and the other way round); oxfmt wins a tie. Prettier is a project
 -- tool: when it isn't installed in node_modules the file isn't formatted, and a warning says so (never a quiet
 -- switch to oxfmt, which would reflow to 100 columns). LSP formatting never stands in on these filetypes.
 
@@ -32,8 +33,9 @@ function M.formatters(buf)
   local name = vim.api.nvim_buf_get_name(buf)
   local dir = name ~= '' and vim.fs.dirname(vim.fs.normalize(vim.fs.abspath(name))) or assert(vim.uv.cwd())
   local ctx = { buf = buf, filename = name, dirname = dir, shiftwidth = vim.bo[buf].shiftwidth }
-  local root = not vim.fs.root(dir, oxfmt_configs) and prettier_root(ctx)
-  if not root then return { 'oxfmt', lsp_format = 'never' } end
+  local root, oxfmt_root = prettier_root(ctx), vim.fs.root(dir, oxfmt_configs)
+  -- Both are ancestors of dir, so the longer path is the nearer one.
+  if not root or (oxfmt_root and #oxfmt_root >= #root) then return { 'oxfmt', lsp_format = 'never' } end
   if prettier_installed(dir) then return { 'prettier', lsp_format = 'never' } end
 
   if not warned[root] then
