@@ -89,6 +89,22 @@ describe('bracketed', function()
   end)
 end)
 
+describe('pairs', function()
+  it('maps the pairs in insert and command mode only', function()
+    for _, mode in ipairs({ 'i', 'c' }) do
+      expect.equality({ mode, child.fn.maparg('(', mode, false, true).desc }, { mode, 'Open action for "()" pair' })
+    end
+    expect.equality(child.fn.maparg('(', 't'), '')
+  end)
+
+  it('closes a bracket in insert and command mode', function()
+    child.type_keys('i', 'f(', '<Esc>')
+    expect.equality(child.api.nvim_get_current_line(), 'f()')
+    child.type_keys(':', 'let g:x = [', '<CR>')
+    expect.equality(child.g.x, {})
+  end)
+end)
+
 describe('files', function()
   it(
     'maps the explorer keys',

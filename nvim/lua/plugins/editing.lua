@@ -1,6 +1,10 @@
--- Editing: mini.surround, mini.bracketed and mini.files (all from mini.nvim). See "Keymap port from LazyVim".
+-- Editing: mini.surround, mini.bracketed, mini.files and mini.pairs (all from mini.nvim). See "Keymap port from
+-- LazyVim" and "Treesitter extras and remaining LazyVim core".
 
 local map = vim.keymap.set
+
+-- Auto pairs on defaults, in the command line too.
+require('mini.pairs').setup({ modes = { insert = true, command = true, terminal = false } })
 
 -- Surround on `gs*`, as in LazyVim. Sets its own maps with these descriptions.
 local surround = require('mini.surround')

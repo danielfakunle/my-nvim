@@ -18,6 +18,7 @@ local plugin_modules = {
   ['SchemaStore.nvim'] = 'schemastore',
   ['sidekick.nvim'] = 'sidekick',
   ['snacks.nvim'] = 'snacks',
+  ['ts-comments.nvim'] = 'ts-comments',
 }
 
 before_each(function() child.setup() end)
