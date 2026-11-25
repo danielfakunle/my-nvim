@@ -21,10 +21,12 @@ surround.setup({
 -- mini.surround no longer maps this itself.
 map('n', 'gsn', surround.update_n_lines, { desc = 'Update Surround n_lines' })
 
--- [ and ] motions. The comment target is off so [c/]c stay diff-hunk motions.
+-- [ and ] motions. The comment target is off so [c/]c stay diff-hunk motions, and the file target so
+-- [f/]f are the treesitter function moves (plugins/textobjects.lua).
 local bracketed = require('mini.bracketed')
 bracketed.setup({
   comment = { suffix = '' },
+  file = { suffix = '' },
   diagnostic = { options = { float = true } },
 })
 

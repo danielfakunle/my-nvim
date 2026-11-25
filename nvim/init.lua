@@ -10,6 +10,7 @@ require('config.autocmds')
 
 require('plugins.editing')
 require('plugins.treesitter')
+require('plugins.textobjects')
 require('plugins.ui')
 require('plugins.git')
 require('plugins.comments')

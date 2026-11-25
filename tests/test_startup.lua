@@ -14,6 +14,7 @@ local plugin_modules = {
   ['mini.nvim'] = 'mini.bracketed',
   ['nvim-lspconfig'] = 'lspconfig.util',
   ['nvim-treesitter'] = 'nvim-treesitter',
+  ['nvim-treesitter-textobjects'] = 'nvim-treesitter-textobjects',
   ['render-markdown.nvim'] = 'render-markdown',
   ['SchemaStore.nvim'] = 'schemastore',
   ['sidekick.nvim'] = 'sidekick',
