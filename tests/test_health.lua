@@ -113,7 +113,8 @@ describe('health', function()
       { 'fake-node-env' },
       { 'fake-hang', version = true },
     }]])
-    child.lua('require("config.health").timeout = 200')
+    -- Short enough that fake-hang (sleep 5) times out, long enough that the real probes don't under load.
+    child.lua('require("config.health").timeout = 2000')
     local lines = checkhealth()
     expect.equality(has_line(lines, '^Fake'), true)
     expect.equality(has_line(lines, 'OK %`nvim%` %d+%.%d+'), true)

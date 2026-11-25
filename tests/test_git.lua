@@ -96,8 +96,10 @@ describe('gitsigns', function()
 
   it('selects the hunk with ih', function()
     edit_attached(make_repo())
-    -- Visual, not a yank: 'clipboard' is unnamedplus, and a test must not touch the real clipboard.
-    child.type_keys('3G', 'vih', '<Esc>')
+    -- Visual, not a yank: 'clipboard' is unnamedplus, and a test must not touch the real clipboard. feedkeys with
+    -- 'x', not type_keys: select_hunk blocks in vim.wait(), which serves the next RPC request (reading the marks)
+    -- before the hunk is selected.
+    child.lua([[vim.api.nvim_feedkeys(vim.keycode('3Gvih<Esc>'), 'mx', false)]])
     expect.equality({ child.fn.line("'<"), child.fn.line("'>") }, { 3, 4 })
   end)
 
