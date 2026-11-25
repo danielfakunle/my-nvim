@@ -98,6 +98,13 @@ M.features = {
     },
   },
   {
+    name = 'Lua',
+    tools = {
+      { 'lua-language-server', brew = 'lua-language-server', version = true, lsp = { 'lua_ls' } },
+      { 'stylua', brew = 'stylua', version = true, formatters = { 'stylua' } },
+    },
+  },
+  {
     name = 'AI (sidekick)',
     tools = {
       { 'claude', cask = 'claude-code', version = true, optional = true, note = 'Claude Code' },

@@ -21,7 +21,7 @@ ln -s "$PWD/my-nvim/nvim" ~/.config/nvim
 The external tools:
 
 ```sh
-brew install fd fish gh lazygit markdown-oxide oxfmt oxlint ripgrep ruff shfmt tailwindcss-language-server tombi tree-sitter-cli ty typescript vscode-langservers-extracted vtsls yaml-language-server
+brew install fd fish gh lazygit lua-language-server markdown-oxide oxfmt oxlint ripgrep ruff shfmt stylua tailwindcss-language-server tombi tree-sitter-cli ty typescript vscode-langservers-extracted vtsls yaml-language-server
 ```
 
 Optional, for the AI CLI terminal (sidekick.nvim offers whichever is installed):

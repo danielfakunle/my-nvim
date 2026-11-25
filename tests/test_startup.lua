@@ -10,6 +10,7 @@ local plugin_modules = {
   ['conform.nvim'] = 'conform',
   ['friendly-snippets'] = { runtime = 'snippets/lua/lua.json' },
   ['gitsigns.nvim'] = 'gitsigns',
+  ['lazydev.nvim'] = 'lazydev',
   ['mini.nvim'] = 'mini.bracketed',
   ['nvim-lspconfig'] = 'lspconfig.util',
   ['nvim-treesitter'] = 'nvim-treesitter',
