@@ -23,6 +23,13 @@ function M.new_config_neovim()
     child.cmd('luafile nvim/init.lua')
   end
 
+  -- Exiting would write the cwd session (plugins/sessions.lua) into deps/xdg; restart() stops through this too.
+  local stop = child.stop
+  child.stop = function()
+    if child.is_running() then pcall(child.lua, 'vim.g.minisessions_disable = true') end
+    stop()
+  end
+
   return child
 end
 

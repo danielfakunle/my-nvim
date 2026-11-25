@@ -13,6 +13,7 @@ require('plugins.lsp')
 require('plugins.completion')
 require('plugins.formatting')
 require('plugins.sidekick')
+require('plugins.sessions')
 
 -- Language features, after LSP core and formatting (they enable servers and add conform formatters).
 require('plugins.lang.python')

@@ -44,6 +44,9 @@ opt.undofile = true
 opt.undolevels = 10000
 opt.updatetime = 200
 opt.confirm = true
+-- 0.12's defaults without blank and terminal (no empty windows or terminals in sessions), plus skiprtp (vim.pack
+-- owns 'runtimepath', not the session).
+opt.sessionoptions = { 'buffers', 'curdir', 'folds', 'help', 'skiprtp', 'tabpages', 'winsize' }
 opt.virtualedit = 'block'
 opt.jumpoptions = 'view'
 opt.pumheight = 10

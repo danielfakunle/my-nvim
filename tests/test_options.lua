@@ -43,6 +43,7 @@ describe('options', function()
       undolevels = 10000,
       updatetime = 200,
       confirm = true,
+      sessionoptions = 'buffers,curdir,folds,help,skiprtp,tabpages,winsize',
       virtualedit = 'block',
       jumpoptions = 'view',
       pumheight = 10,

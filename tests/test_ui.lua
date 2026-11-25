@@ -71,7 +71,7 @@ describe('clue', function()
       ['<Leader>f'] = '+file/find',
       ['<Leader>g'] = '+git',
       ['<Leader>gh'] = '+hunks',
-      ['<Leader>q'] = '+quit',
+      ['<Leader>q'] = '+quit/session',
       ['<Leader>s'] = '+search',
       ['<Leader>u'] = '+ui',
       ['<Leader>x'] = '+diagnostics/quickfix',

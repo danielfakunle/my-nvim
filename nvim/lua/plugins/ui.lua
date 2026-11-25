@@ -62,7 +62,7 @@ clue.setup({
       f = 'file/find',
       g = 'git',
       gh = 'hunks',
-      q = 'quit',
+      q = 'quit/session',
       s = 'search',
       u = 'ui',
       x = 'diagnostics/quickfix',
