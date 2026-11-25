@@ -26,6 +26,7 @@ before_each(function() child.setup() end)
 teardown(function() child.stop() end)
 
 describe('startup', function()
+  -- ui2 doesn't attach without a UI, but it keeps :messages history when it does, so this check holds either way.
   it('raises no errors and leaves no messages', function()
     expect.equality(child.v.errmsg, '')
     expect.equality(child.cmd_capture('messages'), '')

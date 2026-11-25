@@ -1,3 +1,6 @@
+-- Neovim 0.12's experimental messages and cmdline UI (ui2), first so it presents every startup message.
+require('vim._core.ui2').enable()
+
 -- Order matters: leader keys (options) before keymaps, PackChanged hooks before the first vim.pack.add (pack).
 require('config.options')
 require('config.pack')
