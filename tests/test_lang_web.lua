@@ -137,17 +137,11 @@ describe('tailwindcss', function()
     expect.equality(tailwind_root('app/src/App.tsx'), path('app'))
   end)
 
+  -- Which directories count as a monorepo root (markers, "workspaces", the git stop) is Project detection's
+  -- (tests/test_project.lua). This checks only that root_dir falls back to it.
   it("falls back to the monorepo root for a package that doesn't list Tailwind", function()
-    for _, marker in ipairs({ 'pnpm-workspace.yaml', 'turbo.json', 'nx.json' }) do
-      local repo = 'repo_' .. vim.uv.hrtime()
-      tree({ [repo .. '/' .. marker] = '{}', [repo .. '/packages/ui/package.json'] = '{}' })
-      expect.equality({ marker, tailwind_root(repo .. '/packages/ui/a.tsx') }, { marker, path(repo) })
-    end
-    tree({
-      ['ws/package.json'] = vim.json.encode({ workspaces = { 'packages/*' } }),
-      ['ws/packages/ui/package.json'] = '{}',
-    })
-    expect.equality(tailwind_root('ws/packages/ui/a.tsx'), path('ws'))
+    tree({ ['repo/pnpm-workspace.yaml'] = 'packages: []', ['repo/packages/ui/package.json'] = '{}' })
+    expect.equality(tailwind_root('repo/packages/ui/a.tsx'), path('repo'))
   end)
 
   it('prefers a Tailwind package to the monorepo root', function()
@@ -162,16 +156,5 @@ describe('tailwindcss', function()
     tree({ ['repo/.git/HEAD'] = 'ref: refs/heads/main', ['repo/package.json'] = '{}' })
     expect.equality(tailwind_root('repo/index.html'), vim.NIL)
     expect.equality(tailwind_root('nothing/a.css'), vim.NIL)
-  end)
-
-  it('looks for the monorepo root no higher than the git repo', function()
-    -- A stray workspace marker above the repo, as in ~/Developer.
-    tree({ ['turbo.json'] = '{}', ['repo/.git/HEAD'] = 'ref: refs/heads/main', ['repo/package.json'] = '{}' })
-    expect.equality(tailwind_root('repo/index.html'), vim.NIL)
-  end)
-
-  it('counts only a top-level "workspaces" field', function()
-    tree({ ['app/.git/HEAD'] = 'x', ['app/package.json'] = vim.json.encode({ config = { workspaces = {} } }) })
-    expect.equality(tailwind_root('app/a.tsx'), vim.NIL)
   end)
 end)

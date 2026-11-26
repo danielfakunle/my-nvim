@@ -1,9 +1,10 @@
 -- Project detection: facts about a buffer's (or directory's) project, read from its files. Not util.root, which is
 -- the LSP → git → cwd answer pickers and terminals use.
 --
--- Every upward search names its stopping point. Only package.json and node_modules reads are remembered (see
--- remember()), until a package.json is written or Neovim regains focus (back from an install in another terminal).
--- Config-file lookups are never cached.
+-- Every upward search names its stopping point: the oxlint root prefers the git repo's top-level config, the
+-- monorepo search stops at the git root, and the formatter-config, project-tool and TypeScript searches walk up to /.
+-- Only package.json and node_modules reads are remembered (see remember()), until a package.json is written or Neovim
+-- regains focus (back from an install in another terminal). Config-file lookups are never cached.
 
 local M = {}
 
@@ -83,6 +84,109 @@ function M.read_json(file)
   fd:close()
   local ok, data = pcall(vim.json.decode, text)
   return ok and type(data) == 'table' and data or nil
+end
+
+-- The directory holding the nearest of names (the first of them, within one directory), searching from source's
+-- directory up to stop. A name with a path in it (theme/static_src/tailwind.config.js) gives the directory the file
+-- is in. Never cached.
+---@param source? integer|string A buffer (0 or nil: the current one) or a directory.
+---@param names string[]
+---@param stop string
+---@return string?
+function M.nearest_config(source, names, stop)
+  local dir = dir_of(source)
+  if not dir then return nil end
+  for parent in upward(dir, stop) do
+    for _, name in ipairs(names) do
+      local file = parent .. '/' .. name
+      if vim.uv.fs_stat(file) then return vim.fs.dirname(file) end
+    end
+  end
+end
+
+-- The repo source is in: the directory holding the nearest .git (a directory, or a worktree's file), up to /.
+---@param source? integer|string
+---@return string?
+local function git_root(source) return M.nearest_config(source, { '.git' }, '/') end
+
+local oxlint_configs = { '.oxlintrc.json', '.oxlintrc.jsonc', 'oxlint.config.ts' }
+
+-- Where oxlint runs for source: the repo's top-level oxlint config, else the nearest one, up to /. Nil without one.
+---@param source? integer|string
+---@return string?
+function M.oxlint_root(source)
+  local git = git_root(source)
+  return git and M.nearest_config(git, oxlint_configs, git) or M.nearest_config(source, oxlint_configs, '/')
+end
+
+-- dir's package.json, read with read_json and remembered.
+---@param dir string
+---@return table?
+local function package_json(dir)
+  local file = dir .. '/package.json'
+  return remember('package_json', file, function() return M.read_json(file) end)
+end
+
+local workspace_markers = { 'pnpm-workspace.yaml', 'turbo.json', 'nx.json' }
+
+-- The nearest JS monorepo root above source, searching no higher than its git repo (up to / outside one): a workspace
+-- marker, or a package.json with a top-level "workspaces" field. (A stray turbo.json in ~/Developer mustn't make
+-- every repo below it a monorepo.)
+---@param source? integer|string
+---@return string?
+function M.monorepo_root(source)
+  local dir = dir_of(source)
+  if not dir then return nil end
+  for parent in upward(dir, git_root(dir) or '/') do
+    if M.nearest_config(parent, workspace_markers, parent) then return parent end
+    local pkg = package_json(parent)
+    if pkg and type(pkg.workspaces) == 'table' then return parent end
+  end
+end
+
+local oxfmt_configs = { '.oxfmtrc.json', '.oxfmtrc.jsonc', 'oxfmt.config.ts', 'oxfmt.config.mts' }
+
+-- Prettier's config files, as conform's prettier formatter looks for them (its cwd), plus package.json's "prettier"
+-- key, checked separately.
+-- stylua: ignore
+local prettier_configs = {
+  '.prettierrc', '.prettierrc.json', '.prettierrc.yml', '.prettierrc.yaml', '.prettierrc.json5', '.prettierrc.js',
+  '.prettierrc.cjs', '.prettierrc.mjs', '.prettierrc.ts', '.prettierrc.cts', '.prettierrc.mts', '.prettierrc.toml',
+  'prettier.config.js', 'prettier.config.cjs', 'prettier.config.mjs', 'prettier.config.ts', 'prettier.config.cts',
+  'prettier.config.mts',
+}
+
+-- The nearest formatter config (the oxfmt rule's question): 'oxfmt' or 'prettier', and the directory holding it,
+-- searching up to /. oxfmt wins a tie (both in one directory). Nil when there's neither.
+---@param source? integer|string
+---@return 'oxfmt'|'prettier'|nil kind
+---@return string? dir
+function M.formatter_config(source)
+  local dir = dir_of(source)
+  if not dir then return nil end
+  for parent in upward(dir, '/') do
+    if M.nearest_config(parent, oxfmt_configs, parent) then return 'oxfmt', parent end
+    if M.nearest_config(parent, prettier_configs, parent) then return 'prettier', parent end
+    local pkg = package_json(parent)
+    if pkg and pkg.prettier then return 'prettier', parent end
+  end
+end
+
+-- The path of a project tool installed in the nearest node_modules/.bin that has it, searching up to /. Nil when
+-- it isn't installed. Remembered per directory.
+---@param source? integer|string
+---@param name string The executable, e.g. 'prettier'.
+---@return string?
+function M.project_tool(source, name)
+  local dir = dir_of(source)
+  if not dir then return nil end
+  return remember('project_tool:' .. name, dir, function()
+    for parent in upward(dir, '/') do
+      local bin = parent .. '/node_modules/.bin/' .. name
+      if vim.fn.executable(bin) == 1 then return bin end
+    end
+    return nil
+  end)
 end
 
 -- The lower-bound major of a typescript dependency range, or nil when it has none ('latest', '*', 'workspace:*').

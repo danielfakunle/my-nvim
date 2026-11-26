@@ -309,36 +309,24 @@ describe('oxfmt rule', function()
     expect.equality(formatters('app/src/a.ts'), prettier)
   end)
 
-  it('counts a "prettier" key in package.json as a Prettier config', function()
-    tree({ ['app/package.json'] = vim.json.encode({ prettier = { semi = false } }) })
+  -- Which config is nearer (every config file, package.json's "prettier" key, the tie-break) and where Prettier is
+  -- installed are Project detection's (tests/test_project.lua). These check that the rule follows its answers.
+  it('formats with oxfmt where an oxfmt config is nearer', function()
+    tree({ ['repo/.prettierrc'] = '{}', ['repo/packages/web/.oxfmtrc.json'] = '{}' })
+    install_prettier('repo')
+    expect.equality(formatters('repo/packages/web/a.ts'), oxfmt)
+    expect.equality(formatters('repo/packages/api/a.tsx', 'typescriptreact'), prettier)
+  end)
+
+  it('asks about the cwd for a buffer with no file', function()
+    tree({ ['app/.prettierrc'] = '{}' })
     install_prettier('app')
-    expect.equality(formatters('app/a.ts'), prettier)
-  end)
-
-  it('finds Prettier installed above the config, as in a monorepo', function()
-    tree({ ['repo/packages/web/prettier.config.mjs'] = 'export default {}' })
-    install_prettier('repo')
-    expect.equality(formatters('repo/packages/web/a.tsx', 'typescriptreact'), prettier)
-  end)
-
-  it('prefers oxfmt when the project has an oxfmt config too', function()
-    for _, config in ipairs({ '.oxfmtrc.json', '.oxfmtrc.jsonc', 'oxfmt.config.ts', 'oxfmt.config.mts' }) do
-      local dir = 'app_' .. vim.uv.hrtime()
-      tree({ [dir .. '/.prettierrc'] = '{}', [dir .. '/' .. config] = '{}' })
-      install_prettier(dir)
-      expect.equality({ config, formatters(dir .. '/a.ts') }, { config, oxfmt })
-    end
-  end)
-
-  it('lets the nearer config win in a monorepo', function()
-    tree({ ['repo/.oxfmtrc.json'] = '{}', ['repo/packages/web/.prettierrc'] = '{}' })
-    install_prettier('repo')
-    expect.equality(formatters('repo/packages/web/a.ts'), prettier)
-    expect.equality(formatters('repo/packages/api/a.ts'), oxfmt)
-    tree({ ['mono/.prettierrc'] = '{}', ['mono/packages/web/.oxfmtrc.json'] = '{}' })
-    install_prettier('mono')
-    expect.equality(formatters('mono/packages/web/a.ts'), oxfmt)
-    expect.equality(formatters('mono/packages/api/a.ts'), prettier)
+    child.fn.chdir(path('app'))
+    local f = child.lua([[
+      local f = require('plugins.formatting').formatters_for(vim.api.nvim_create_buf(false, true), 'typescript')
+      return { names = { unpack(f) }, lsp_format = f.lsp_format }
+    ]])
+    expect.equality(f, prettier)
   end)
 
   it('never chooses Prettier for a filetype Prettier cannot format', function()

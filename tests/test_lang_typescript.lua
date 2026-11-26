@@ -138,25 +138,13 @@ describe('TS/JS servers', function()
 end)
 
 describe('oxlint', function()
-  it('attaches only where an oxlint config exists', function()
-    for _, config in ipairs({ '.oxlintrc.json', '.oxlintrc.jsonc', 'oxlint.config.ts' }) do
-      local dir = 'app_' .. vim.uv.hrtime()
-      tree({ [dir .. '/' .. config] = '{}' })
-      expect.equality({ config, root_for('oxlint', dir .. '/src/a.ts') }, { config, path(dir) })
-    end
-    tree({ ['plain/package.json'] = vim.json.encode({ devDependencies = { oxlint = '^1' } }) })
-    expect.equality(root_for('oxlint', 'plain/a.ts'), vim.NIL)
-  end)
-
-  it("prefers the repo's top-level config to a nested one", function()
+  -- Which oxlint config wins is Project detection's (tests/test_project.lua). This checks only that root_dir asks it,
+  -- and declines to attach without one.
+  it("roots at Project detection's oxlint root, and only where there is one", function()
     tree({ ['repo/.git/HEAD'] = 'ref: refs/heads/main', ['repo/.oxlintrc.json'] = '{}' })
     tree({ ['repo/packages/web/.oxlintrc.json'] = '{}' })
     expect.equality(root_for('oxlint', 'repo/packages/web/a.ts'), path('repo'))
-  end)
-
-  it('uses the nearest config when the repo has none at the top', function()
-    tree({ ['repo/.git/HEAD'] = 'ref: refs/heads/main', ['repo/packages/web/.oxlintrc.json'] = '{}' })
-    expect.equality(root_for('oxlint', 'repo/packages/web/src/a.ts'), path('repo/packages/web'))
+    expect.equality(root_for('oxlint', 'plain/a.ts'), vim.NIL)
   end)
 
   it(

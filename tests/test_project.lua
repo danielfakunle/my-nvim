@@ -166,6 +166,206 @@ describe('project.typescript_legacy()', function()
   end)
 end)
 
+-- Project detection called with a buffer named rel (added, never loaded) as its source, then the rest of args.
+local function ask(fn, rel, ...)
+  return child.lua(
+    'local fn, file = ...; return require("util.project")[fn](vim.fn.bufadd(file), select(3, ...))',
+    { fn, path(rel), ... }
+  )
+end
+
+describe('project.nearest_config()', function()
+  it('finds the directory holding the nearest of the names, starting at the source', function()
+    tree({ ['repo/a.json'] = '{}', ['repo/packages/web/b.json'] = '{}' })
+    expect.equality(
+      ask('nearest_config', 'repo/packages/web/src/x.ts', { 'a.json', 'b.json' }, '/'),
+      path('repo/packages/web')
+    )
+    expect.equality(ask('nearest_config', 'repo/packages/api/x.ts', { 'a.json', 'b.json' }, '/'), path('repo'))
+    expect.equality(ask('nearest_config', 'repo/x.ts', { 'c.json' }, '/'), vim.NIL)
+  end)
+
+  it('takes the directory of a name with a path in it', function()
+    tree({ ['site/theme/static_src/tailwind.config.js'] = '' })
+    expect.equality(
+      ask('nearest_config', 'site/index.html', { 'theme/static_src/tailwind.config.js' }, '/'),
+      path('site/theme/static_src')
+    )
+  end)
+
+  it('searches no higher than the stopping point', function()
+    tree({ ['a.json'] = '{}', ['repo/packages/web/x.ts'] = '' })
+    expect.equality(ask('nearest_config', 'repo/packages/web/x.ts', { 'a.json' }, path('repo')), vim.NIL)
+    expect.equality(ask('nearest_config', 'repo/packages/web/x.ts', { 'a.json' }, '/'), tmp)
+  end)
+end)
+
+describe('project.oxlint_root()', function()
+  it('is the directory of an oxlint config', function()
+    for _, config in ipairs({ '.oxlintrc.json', '.oxlintrc.jsonc', 'oxlint.config.ts' }) do
+      local dir = 'app_' .. vim.uv.hrtime()
+      tree({ [dir .. '/' .. config] = '{}' })
+      expect.equality({ config, ask('oxlint_root', dir .. '/src/a.ts') }, { config, path(dir) })
+    end
+  end)
+
+  it('is nil without an oxlint config, even when oxlint is a dependency', function()
+    tree({ ['plain/package.json'] = package_json({ devDependencies = { oxlint = '^1' } }) })
+    expect.equality(ask('oxlint_root', 'plain/a.ts'), vim.NIL)
+  end)
+
+  it("prefers the repo's top-level config to a nested one", function()
+    tree({ ['repo/.git/HEAD'] = 'ref: refs/heads/main', ['repo/oxlint.config.ts'] = '' })
+    tree({ ['repo/packages/web/.oxlintrc.json'] = '{}' })
+    expect.equality(ask('oxlint_root', 'repo/packages/web/a.ts'), path('repo'))
+  end)
+
+  it('uses the nearest config when the repo has none at the top', function()
+    tree({
+      ['repo/.git/HEAD'] = 'ref: refs/heads/main',
+      ['repo/packages/.oxlintrc.json'] = '{}',
+      ['repo/packages/web/oxlint.config.ts'] = '',
+    })
+    expect.equality(ask('oxlint_root', 'repo/packages/web/src/a.ts'), path('repo/packages/web'))
+    expect.equality(ask('oxlint_root', 'repo/packages/api/a.ts'), path('repo/packages'))
+  end)
+
+  it('counts a git worktree (a .git file) as the repo', function()
+    tree({ ['wt/.git'] = 'gitdir: /elsewhere', ['wt/.oxlintrc.json'] = '{}', ['wt/web/.oxlintrc.json'] = '{}' })
+    expect.equality(ask('oxlint_root', 'wt/web/a.ts'), path('wt'))
+  end)
+end)
+
+describe('project.monorepo_root()', function()
+  it('is the nearest directory with a workspace marker', function()
+    for _, marker in ipairs({ 'pnpm-workspace.yaml', 'turbo.json', 'nx.json' }) do
+      local repo = 'repo_' .. vim.uv.hrtime()
+      tree({ [repo .. '/' .. marker] = '{}', [repo .. '/packages/ui/package.json'] = '{}' })
+      expect.equality({ marker, ask('monorepo_root', repo .. '/packages/ui/a.tsx') }, { marker, path(repo) })
+    end
+  end)
+
+  it('counts a package.json with a top-level "workspaces" field', function()
+    tree({
+      ['ws/package.json'] = package_json({ workspaces = { 'packages/*' } }),
+      ['ws/packages/ui/package.json'] = '{}',
+      ['app/.git/HEAD'] = 'x',
+      ['app/package.json'] = package_json({ config = { workspaces = {} } }),
+    })
+    expect.equality(ask('monorepo_root', 'ws/packages/ui/a.tsx'), path('ws'))
+    expect.equality(ask('monorepo_root', 'app/a.tsx'), vim.NIL)
+  end)
+
+  it('is nil for a lone package or a repo that is not a JS monorepo', function()
+    tree({ ['repo/.git/HEAD'] = 'ref: refs/heads/main', ['repo/package.json'] = '{}', ['broken/package.json'] = '{' })
+    expect.equality(ask('monorepo_root', 'repo/index.html'), vim.NIL)
+    expect.equality(ask('monorepo_root', 'broken/a.ts'), vim.NIL)
+    expect.equality(ask('monorepo_root', 'nothing/a.css'), vim.NIL)
+  end)
+
+  it('searches no higher than the git repo', function()
+    -- A stray workspace marker above the repo, as in ~/Developer.
+    tree({ ['turbo.json'] = '{}', ['repo/.git/HEAD'] = 'ref: refs/heads/main', ['repo/package.json'] = '{}' })
+    expect.equality(ask('monorepo_root', 'repo/index.html'), vim.NIL)
+    expect.equality(ask('monorepo_root', 'loose/index.html'), tmp)
+  end)
+
+  it('remembers the package.json it read until one is written', function()
+    tree({ ['repo/.git/HEAD'] = 'x', ['repo/package.json'] = '{}' })
+    expect.equality(ask('monorepo_root', 'repo/a.ts'), vim.NIL)
+    tree({ ['repo/package.json'] = package_json({ workspaces = { 'packages/*' } }) })
+    expect.equality(ask('monorepo_root', 'repo/sub/a.ts'), vim.NIL)
+    child.api.nvim_exec_autocmds('BufWritePost', { pattern = path('repo/package.json') })
+    expect.equality(ask('monorepo_root', 'repo/a.ts'), path('repo'))
+  end)
+end)
+
+-- formatter_config()'s two answers, as a list (a nil first answer would drop the second over RPC).
+local function formatter_config(rel)
+  return child.lua('return { require("util.project").formatter_config(vim.fn.bufadd(...)) }', { path(rel) })
+end
+
+describe('project.formatter_config()', function()
+  it("is Prettier's, with its directory, for each kind of Prettier config", function()
+    for _, config in ipairs({ '.prettierrc', '.prettierrc.json', '.prettierrc.yaml', 'prettier.config.mjs' }) do
+      local dir = 'app_' .. vim.uv.hrtime()
+      tree({ [dir .. '/' .. config] = '{}' })
+      expect.equality({ config, formatter_config(dir .. '/src/a.ts') }, { config, { 'prettier', path(dir) } })
+    end
+  end)
+
+  it('counts a "prettier" key in package.json as a Prettier config', function()
+    tree({
+      ['app/package.json'] = package_json({ prettier = { semi = false } }),
+      ['plain/package.json'] = package_json({ name = 'plain' }),
+    })
+    expect.equality(formatter_config('app/a.ts'), { 'prettier', path('app') })
+    expect.equality(formatter_config('plain/a.ts'), {})
+  end)
+
+  it("is oxfmt's for each kind of oxfmt config", function()
+    for _, config in ipairs({ '.oxfmtrc.json', '.oxfmtrc.jsonc', 'oxfmt.config.ts', 'oxfmt.config.mts' }) do
+      local dir = 'app_' .. vim.uv.hrtime()
+      tree({ [dir .. '/' .. config] = '{}' })
+      expect.equality({ config, formatter_config(dir .. '/a.ts') }, { config, { 'oxfmt', path(dir) } })
+    end
+  end)
+
+  it('gives oxfmt a tie: both configs in one directory', function()
+    for _, config in ipairs({ '.oxfmtrc.json', '.oxfmtrc.jsonc', 'oxfmt.config.ts', 'oxfmt.config.mts' }) do
+      local dir = 'app_' .. vim.uv.hrtime()
+      tree({ [dir .. '/.prettierrc'] = '{}', [dir .. '/' .. config] = '{}' })
+      expect.equality({ config, formatter_config(dir .. '/a.ts') }, { config, { 'oxfmt', path(dir) } })
+    end
+  end)
+
+  it('lets the nearer config win in a monorepo', function()
+    tree({ ['repo/.oxfmtrc.json'] = '{}', ['repo/packages/web/.prettierrc'] = '{}' })
+    expect.equality(formatter_config('repo/packages/web/a.ts'), { 'prettier', path('repo/packages/web') })
+    expect.equality(formatter_config('repo/packages/api/a.ts'), { 'oxfmt', path('repo') })
+    tree({ ['mono/.prettierrc'] = '{}', ['mono/packages/web/.oxfmtrc.json'] = '{}' })
+    expect.equality(formatter_config('mono/packages/web/a.ts'), { 'oxfmt', path('mono/packages/web') })
+    expect.equality(formatter_config('mono/packages/api/a.ts'), { 'prettier', path('mono') })
+  end)
+
+  it('is nil without either config', function() expect.equality(formatter_config('nothing/a.ts'), {}) end)
+end)
+
+-- A stand-in for an installed project tool: an executable node_modules/.bin/<name> under dir.
+local function install(dir, name)
+  local bin = dir .. '/node_modules/.bin/' .. name
+  tree({ [bin] = { '#!/bin/sh', 'cat' } })
+  vim.uv.fs_chmod(path(bin), tonumber('755', 8))
+end
+
+describe('project.project_tool()', function()
+  it('is the nearest node_modules/.bin executable, up to /, as in a monorepo', function()
+    install('repo', 'prettier')
+    tree({ ['repo/packages/web/package.json'] = '{}' })
+    expect.equality(ask('project_tool', 'repo/packages/web/a.ts', 'prettier'), path('repo/node_modules/.bin/prettier'))
+    install('repo/packages/web', 'prettier')
+    expect.equality(
+      ask('project_tool', 'repo/packages/web/src/a.ts', 'prettier'),
+      path('repo/packages/web/node_modules/.bin/prettier')
+    )
+  end)
+
+  it('is nil when the tool is not installed, or not executable', function()
+    install('app', 'prettier')
+    tree({ ['other/node_modules/.bin/prettier'] = 'not executable' })
+    expect.equality(ask('project_tool', 'app/a.ts', 'eslint'), vim.NIL)
+    expect.equality(ask('project_tool', 'other/a.ts', 'prettier'), vim.NIL)
+  end)
+
+  it('remembers the answer until Neovim regains focus', function()
+    expect.equality(ask('project_tool', 'app/a.ts', 'prettier'), vim.NIL)
+    install('app', 'prettier')
+    expect.equality(ask('project_tool', 'app/a.ts', 'prettier'), vim.NIL)
+    child.api.nvim_exec_autocmds('FocusGained', {})
+    expect.equality(ask('project_tool', 'app/a.ts', 'prettier'), path('app/node_modules/.bin/prettier'))
+  end)
+end)
+
 describe('project cache', function()
   it('creates the autocmd that clears it on first use, not when required', function()
     local groups = [[

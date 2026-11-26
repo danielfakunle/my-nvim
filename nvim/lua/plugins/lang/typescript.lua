@@ -33,9 +33,6 @@ local function lspconfig_root(server)
   return lspconfig_roots[server]
 end
 
--- Only where an oxlint config exists (lspconfig attaches to every JS/TS buffer), preferring the repo's top-level one.
-local oxlint_configs = { '.oxlintrc.json', '.oxlintrc.jsonc', 'oxlint.config.ts' }
-
 ---@type config.Feature
 return {
   name = 'TypeScript/JavaScript',
@@ -64,12 +61,10 @@ return {
       },
     },
     oxlint = {
+      -- Only where an oxlint config exists (lspconfig attaches to every JS/TS buffer), preferring the repo's
+      -- top-level one (Project detection's oxlint root).
       root_dir = function(bufnr, on_dir)
-        local git = vim.fs.root(bufnr, '.git')
-        local top = git
-          and vim.iter(oxlint_configs):any(function(name) return vim.uv.fs_stat(git .. '/' .. name) ~= nil end)
-          and git
-        local root = top or vim.fs.root(bufnr, oxlint_configs)
+        local root = require('util.project').oxlint_root(bufnr)
         if root then on_dir(root) end
       end,
       settings = { fixKind = 'all' },
