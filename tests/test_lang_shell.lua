@@ -5,7 +5,7 @@ before_each(function() child.setup() end)
 
 teardown(function() child.stop() end)
 
-local function formatters(ft) return child.lua_get('require("conform").formatters_by_ft[...]', { ft }) end
+local function formatters(ft) return child.lua_get('require("plugins.formatting").registered()[...]', { ft }) end
 
 describe('shell', function()
   it('formats sh and bash with shfmt', function()

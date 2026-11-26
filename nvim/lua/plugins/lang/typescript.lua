@@ -4,7 +4,7 @@
 --   chosen per file). Organize imports (<leader>co), rename file (<leader>cR) and source actions (<leader>cA) come
 --   from the LSP core keymaps; refactors show in <leader>ca only under vtsls.
 -- - Linting: oxlint where an oxlint config exists, ESLint where an ESLint config exists (both when both do).
--- - Formatting: conform only (util.web_format: oxfmt, or the project's Prettier). No LSP formatting, and the oxfmt
+-- - Formatting: conform only (the oxfmt rule: oxfmt, or the project's Prettier). No LSP formatting, and the oxfmt
 --   language server is never enabled. Saving only formats; fix-all stays manual (:LspOxlintFixAll,
 --   :LspEslintFixAll).
 -- - Parsers (javascript, typescript, tsx, jsdoc) are listed in plugins/treesitter.lua.
@@ -68,4 +68,9 @@ vim.lsp.config('eslint', { on_init = no_formatting, settings = { format = false 
 
 vim.lsp.enable({ 'tsc', 'vtsls', 'oxlint', 'eslint' })
 
-require('util.web_format').register({ 'javascript', 'javascriptreact', 'typescript', 'typescriptreact' })
+require('plugins.formatting').register({
+  javascript = 'oxfmt_rule',
+  javascriptreact = 'oxfmt_rule',
+  typescript = 'oxfmt_rule',
+  typescriptreact = 'oxfmt_rule',
+})

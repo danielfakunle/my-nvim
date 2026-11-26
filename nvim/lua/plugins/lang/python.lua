@@ -11,4 +11,4 @@ vim.lsp.config('ruff', {
 
 vim.lsp.enable({ 'ty', 'ruff' })
 
-require('conform').formatters_by_ft.python = { 'ruff_format' }
+require('plugins.formatting').register({ python = { 'ruff_format' } })

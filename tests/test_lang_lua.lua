@@ -93,7 +93,7 @@ describe('lua', function()
 
   it(
     'formats with stylua only',
-    function() expect.equality(child.lua_get('require("conform").formatters_by_ft.lua'), { 'stylua' }) end
+    function() expect.equality(child.lua_get('require("plugins.formatting").registered().lua'), { 'stylua' }) end
   )
 
   it('has the lua, luadoc and luap parsers', function()

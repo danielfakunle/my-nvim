@@ -164,11 +164,10 @@ describe('health', function()
 
   it('lists every formatter conform runs', function()
     local used = child.lua([[
-      local set = { oxfmt = true, prettier = true } -- util.web_format's two
-      for _, entry in pairs(require('conform').formatters_by_ft) do
-        if type(entry) == 'table' then
-          for _, name in ipairs(entry) do set[name] = true end
-        end
+      local formatting, set = require('plugins.formatting'), {}
+      for _, formatters in pairs(formatting.registered()) do
+        if formatters == 'oxfmt_rule' then formatters = formatting.oxfmt_rule_formatters() end
+        for _, name in ipairs(formatters) do set[name] = true end
       end
       local list = vim.tbl_keys(set)
       table.sort(list)

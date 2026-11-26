@@ -23,9 +23,9 @@ end
 
 local no_formatting = { documentFormattingProvider = false, documentRangeFormattingProvider = false }
 
--- Whether conform formats ft with util.web_format's oxfmt/Prettier rule.
-local function web_format(ft)
-  return child.lua_get('require("conform").formatters_by_ft[...] == require("util.web_format").formatters', { ft })
+-- Whether ft is registered with the oxfmt rule.
+local function oxfmt_rule(ft)
+  return child.lua_get('require("plugins.formatting").registered()[...] == "oxfmt_rule"', { ft })
 end
 
 -- What a started server is sent: the size of client.settings.yaml.schemas (what didChangeConfiguration
@@ -83,5 +83,5 @@ describe('yaml', function()
     expect.equality(child.lua_get('vim.lsp.config.yamlls.settings.yaml.format'), { enable = false })
   end)
 
-  it('formats with the oxfmt/Prettier rule', function() expect.equality(web_format('yaml'), true) end)
+  it('formats with the oxfmt/Prettier rule', function() expect.equality(oxfmt_rule('yaml'), true) end)
 end)

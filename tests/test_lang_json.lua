@@ -23,9 +23,9 @@ end
 
 local no_formatting = { documentFormattingProvider = false, documentRangeFormattingProvider = false }
 
--- Whether conform formats ft with util.web_format's oxfmt/Prettier rule.
-local function web_format(ft)
-  return child.lua_get('require("conform").formatters_by_ft[...] == require("util.web_format").formatters', { ft })
+-- Whether ft is registered with the oxfmt rule.
+local function oxfmt_rule(ft)
+  return child.lua_get('require("plugins.formatting").registered()[...] == "oxfmt_rule"', { ft })
 end
 
 -- What a started server is sent: the size of client.settings.json.schemas (what didChangeConfiguration
@@ -77,7 +77,7 @@ describe('json', function()
 
   it('formats json, jsonc and json5 with the oxfmt/Prettier rule', function()
     for _, ft in ipairs({ 'json', 'jsonc', 'json5' }) do
-      expect.equality({ ft, web_format(ft) }, { ft, true })
+      expect.equality({ ft, oxfmt_rule(ft) }, { ft, true })
     end
   end)
 end)

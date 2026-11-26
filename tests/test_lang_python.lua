@@ -58,6 +58,6 @@ describe('python', function()
 
   it(
     'formats with ruff_format only',
-    function() expect.equality(child.lua_get('require("conform").formatters_by_ft.python'), { 'ruff_format' }) end
+    function() expect.equality(child.lua_get('require("plugins.formatting").registered().python'), { 'ruff_format' }) end
   )
 end)

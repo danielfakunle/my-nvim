@@ -1,7 +1,7 @@
 -- Markdown and MDX. markdown-oxide for links, references and backlinks (dynamicRegistration on: it needs it to
 -- index new files and create unresolved ones; Neovim turns it on by default on macOS but not on Linux;
 -- lspconfig's :LspToday/:LspTomorrow/:LspYesterday stay), treesitter, and render-markdown.nvim (<leader>um toggles
--- it). Formatting is conform's (util.web_format).
+-- it). Formatting is conform's (the oxfmt rule).
 --
 -- MDX is its own filetype (0.12 doesn't detect it), not markdown.mdx, which would pull in markdown-oxide and
 -- markdown's <!-- --> comments. It borrows the markdown parser (JSX/ESM isn't highlighted) and has no language
@@ -41,4 +41,4 @@ require('snacks.toggle')({
   set = render_markdown.set,
 }):map('<leader>um')
 
-require('util.web_format').register({ 'markdown', 'mdx' })
+require('plugins.formatting').register({ markdown = 'oxfmt_rule', mdx = 'oxfmt_rule' })

@@ -28,4 +28,4 @@ local blink = require('blink.cmp')
 blink.add_source_provider('lazydev', { name = 'LazyDev', module = 'lazydev.integrations.blink', score_offset = 100 })
 blink.add_filetype_source('lua', 'lazydev')
 
-require('conform').formatters_by_ft.lua = { 'stylua' }
+require('plugins.formatting').register({ lua = { 'stylua' } })

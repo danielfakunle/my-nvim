@@ -30,9 +30,10 @@ describe('markdown', function()
 
   it('formats markdown and mdx with the oxfmt/Prettier rule', function()
     for _, ft in ipairs({ 'markdown', 'mdx' }) do
-      local same =
-        child.lua_get('require("conform").formatters_by_ft[...] == require("util.web_format").formatters', { ft })
-      expect.equality({ ft, same }, { ft, true })
+      expect.equality(
+        { ft, child.lua_get('require("plugins.formatting").registered()[...]', { ft }) },
+        { ft, 'oxfmt_rule' }
+      )
     end
   end)
 end)

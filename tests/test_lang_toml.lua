@@ -28,11 +28,9 @@ describe('toml', function()
 
   it('turns off LSP formatting', function() expect.equality(capabilities_after_init('tombi'), no_formatting) end)
 
-  it('formats with oxfmt only (Prettier has no TOML support)', function()
-    local got = child.lua([[
-      local f = require('conform').formatters_by_ft.toml
-      return { names = { unpack(f) }, lsp_format = f.lsp_format }
-    ]])
-    expect.equality(got, { names = { 'oxfmt' }, lsp_format = 'never' })
-  end)
+  -- The rule never chooses Prettier for TOML (Prettier has no TOML support): see test_formatting.lua.
+  it(
+    'formats with the oxfmt rule',
+    function() expect.equality(child.lua_get('require("plugins.formatting").registered().toml'), 'oxfmt_rule') end
+  )
 end)

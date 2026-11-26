@@ -1,6 +1,6 @@
 -- YAML: yamlls validates against SchemaStore.nvim's catalog (pinned by the lockfile; the server fetches each schema
 -- the first time a file needs it) instead of the server's own catalog, on top of lspconfig's settings (telemetry
--- off). Formatting is conform's (util.web_format), so the server's formatter is off; this on_init also replaces
+-- off). Formatting is conform's (the oxfmt rule), so the server's formatter is off; this on_init also replaces
 -- lspconfig's, which forces the formatting capability on.
 -- External tool: `brew install yaml-language-server`.
 
@@ -16,4 +16,4 @@ vim.lsp.config('yamlls', {
 
 vim.lsp.enable('yamlls')
 
-require('util.web_format').register({ 'yaml' })
+require('plugins.formatting').register({ yaml = 'oxfmt_rule' })

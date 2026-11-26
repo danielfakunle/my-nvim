@@ -1,5 +1,5 @@
 -- JSON (json, jsonc, json5): jsonls validates against SchemaStore.nvim's catalog. The lockfile pins the catalog;
--- the server fetches each schema the first time a file needs it. Formatting is conform's (util.web_format: oxfmt,
+-- the server fetches each schema the first time a file needs it. Formatting is conform's (the oxfmt rule: oxfmt,
 -- or the project's Prettier), never jsonls'.
 -- External tool: `brew install vscode-langservers-extracted` (also the CSS, HTML and ESLint servers).
 
@@ -17,4 +17,8 @@ vim.lsp.config('jsonls', {
 
 vim.lsp.enable('jsonls')
 
-require('util.web_format').register({ 'json', 'jsonc', 'json5' })
+require('plugins.formatting').register({
+  json = 'oxfmt_rule',
+  jsonc = 'oxfmt_rule',
+  json5 = 'oxfmt_rule',
+})
