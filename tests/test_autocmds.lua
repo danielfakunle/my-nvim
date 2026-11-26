@@ -11,6 +11,22 @@ teardown(function()
   startup.stop()
 end)
 
+-- Temp dirs a test made, deleted after it even when an assertion fails.
+local temp_dirs = {}
+
+local function temp_dir()
+  local dir = vim.fn.tempname()
+  table.insert(temp_dirs, dir)
+  return dir
+end
+
+after_each(function()
+  for _, dir in ipairs(temp_dirs) do
+    vim.fn.delete(dir, 'rf')
+  end
+  temp_dirs = {}
+end)
+
 local function events(group)
   local found = {}
   for _, au in ipairs(child.api.nvim_get_autocmds({ group = 'config_' .. group })) do
@@ -70,12 +86,10 @@ describe('autocmds', function()
   end)
 
   it('creates missing parent directories on write', function()
-    local dir = vim.fn.tempname()
-    local file = dir .. '/a/b/file.txt'
+    local file = temp_dir() .. '/a/b/file.txt'
     child.cmd('edit ' .. file)
     child.cmd('write')
     expect.equality(vim.fn.filereadable(file), 1)
-    vim.fn.delete(dir, 'rf')
   end)
 end)
 
@@ -89,7 +103,7 @@ describe('last position', function()
 
   -- The line a file named name opens on again, after leaving it on line 4.
   local function reopened_line(name)
-    local dir = vim.fn.tempname()
+    local dir = temp_dir()
     vim.fn.mkdir(dir, 'p')
     local file = dir .. '/' .. name
     vim.fn.writefile({ '1', '2', '3', '4', '5' }, file)
@@ -97,9 +111,7 @@ describe('last position', function()
     startup.api.nvim_win_set_cursor(0, { 4, 0 })
     startup.cmd('enew | bdelete #')
     startup.cmd('edit ' .. file)
-    local line = startup.fn.line('.')
-    vim.fn.delete(dir, 'rf')
-    return line
+    return startup.fn.line('.')
   end
 
   it('is restored', function() expect.equality(reopened_line('notes.txt'), 4) end)

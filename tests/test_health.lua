@@ -5,6 +5,16 @@ before_each(function() child.setup() end)
 
 teardown(function() child.stop() end)
 
+-- Temp dirs a test made, deleted after it even when an assertion fails.
+local temp_dirs = {}
+
+after_each(function()
+  for _, dir in ipairs(temp_dirs) do
+    vim.fn.delete(dir, 'rf')
+  end
+  temp_dirs = {}
+end)
+
 -- The lines :checkhealth config writes. It reports whichever tools this machine has: tests never check those.
 local function checkhealth()
   child.cmd('checkhealth config')
@@ -21,6 +31,7 @@ end
 -- Fake Node scripts on the child's PATH: one on a Node that runs, one on a Node that doesn't, one via env.
 local function fake_node_scripts()
   local dir = vim.fn.tempname()
+  table.insert(temp_dirs, dir)
   script(dir .. '/good/node', { '#!/bin/sh', 'echo v1.2.3' })
   script(dir .. '/bad/node', { '#!/bin/sh', 'echo "Library not loaded" >&2', 'exit 1' })
   script(dir .. '/bin/fake-node-ok', { '#!' .. dir .. '/good/node' })
@@ -138,11 +149,10 @@ describe('health', function()
       has_line(lines, 'ERROR %`fake%-hang%` is installed but %`fake%-hang %-%-version%` failed: timed out'),
       true
     )
-    vim.fn.delete(dir, 'rf')
   end)
 
   it('gives all the probes one timeout together, not one each', function()
-    local dir = fake_node_scripts()
+    fake_node_scripts()
     use_tools([[{
       { 'fake-hang', version = true },
       { 'fake-hang', version = true },
@@ -153,7 +163,6 @@ describe('health', function()
     local start = vim.uv.hrtime()
     checkhealth()
     local ms = (vim.uv.hrtime() - start) / 1e6
-    vim.fn.delete(dir, 'rf')
     -- One timeout each would be at least 1600 ms.
     expect.equality(ms < 1200, true)
   end)
