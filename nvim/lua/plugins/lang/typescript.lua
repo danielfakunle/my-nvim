@@ -33,6 +33,17 @@ local function lspconfig_root(server)
   return lspconfig_roots[server]
 end
 
+-- A root_dir that roots server as lspconfig does, only in projects whose TypeScript is legacy (older than 7) or not,
+-- as asked: the tsc/vtsls choice, per file.
+---@param server string
+---@param legacy boolean
+---@return fun(bufnr: integer, on_dir: fun(root_dir?: string))
+local function root_when(server, legacy)
+  return function(bufnr, on_dir)
+    if require('util.project').typescript_legacy(bufnr) == legacy then lspconfig_root(server)(bufnr, on_dir) end
+  end
+end
+
 ---@type config.Feature
 return {
   name = 'TypeScript/JavaScript',
@@ -45,15 +56,11 @@ return {
   },
   servers = {
     tsc = {
-      root_dir = function(bufnr, on_dir)
-        if not require('util.project').typescript_legacy(bufnr) then lspconfig_root('tsc')(bufnr, on_dir) end
-      end,
+      root_dir = root_when('tsc', false),
       settings = { ['js/ts'] = { inlayHints = inlay_hints } },
     },
     vtsls = {
-      root_dir = function(bufnr, on_dir)
-        if require('util.project').typescript_legacy(bufnr) then lspconfig_root('vtsls')(bufnr, on_dir) end
-      end,
+      root_dir = root_when('vtsls', true),
       settings = {
         vtsls = { autoUseWorkspaceTsdk = true },
         typescript = { inlayHints = inlay_hints },
