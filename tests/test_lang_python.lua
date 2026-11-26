@@ -1,9 +1,14 @@
 local expect = MiniTest.expect
-local child = require('tests.helpers').new_config_neovim()
+local helpers = require('tests.helpers')
+local child = helpers.new_config_neovim()
+local clean = helpers.new_clean_neovim()
 
 before_each(function() child.setup() end)
 
-teardown(function() child.stop() end)
+teardown(function()
+  child.stop()
+  clean.stop()
+end)
 
 -- Run the resolved on_init of `name` against a fake client offering hover and code actions, then return the
 -- capabilities it leaves. No server is started.
@@ -27,6 +32,31 @@ local function capabilities_after_init(name)
 end
 
 describe('python', function()
+  it('declares its servers, formatter, parser and tools, and does nothing when required', function()
+    clean.setup()
+    local declared = clean.lua([[
+      local python = require('plugins.lang.python')
+      local servers = vim.tbl_keys(python.servers)
+      table.sort(servers)
+      return {
+        servers = servers,
+        formatters = python.formatters,
+        parsers = python.parsers,
+        tools = vim.tbl_map(function(tool) return tool[1] end, python.tools),
+        enabled = vim.lsp.is_enabled('ty') or vim.lsp.is_enabled('ruff'),
+        formatting = package.loaded['plugins.formatting'] ~= nil,
+      }
+    ]])
+    expect.equality(declared, {
+      servers = { 'ruff', 'ty' },
+      formatters = { python = { 'ruff_format' } },
+      parsers = { 'python' },
+      tools = { 'ty', 'ruff' },
+      enabled = false,
+      formatting = false,
+    })
+  end)
+
   it('enables ty and ruff', function()
     expect.equality(child.lua_get('vim.lsp.is_enabled("ty")'), true)
     expect.equality(child.lua_get('vim.lsp.is_enabled("ruff")'), true)

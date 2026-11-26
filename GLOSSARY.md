@@ -24,6 +24,10 @@ _Avoid_: Local tool, dev dependency
 What a Feature states about itself as data (external tools, servers, formatters, parsers, clue group labels), readable without running the Feature.
 _Avoid_: Plugin spec, opts
 
+**Feature list**:
+The single ordered list of Features (`config/features.lua`): startup applies each Feature's Declaration and runs its setup in this order, and health and the scripts read it.
+_Avoid_: Plugin list (that's `config.pack`'s), spec
+
 **oxfmt rule**:
 oxfmt by default; the project's own Prettier where the project has a nearer Prettier config and Prettier can format the filetype.
 _Avoid_: Web format, web formatter

@@ -3,12 +3,23 @@
 local M = {}
 
 -- Parsers bundled with Neovim (lua, markdown, markdown_inline, query, vim, vimdoc) are listed too, so they match the
--- plugin's queries. No jsonc (json covers it), less or tailwind (LSP-only) parser exists.
+-- plugin's queries. No jsonc (json covers it), less or tailwind (LSP-only) parser exists. Language features declare
+-- their own parsers (config/features.lua installs those); the rest are listed by the Language feature that will
+-- declare them.
 M.parsers = {
   -- stylua: ignore start
-  'bash', 'css', 'diff', 'fish', 'git_config', 'git_rebase', 'gitcommit', 'gitignore', 'html', 'javascript', 'jsdoc',
-  'json', 'json5', 'lua', 'luadoc', 'luap', 'markdown', 'markdown_inline', 'printf', 'python', 'query', 'regex',
-  'scss', 'toml', 'tsx', 'typescript', 'vim', 'vimdoc', 'yaml',
+  'diff', 'git_config', 'git_rebase', 'gitcommit', 'gitignore', 'printf', 'query', 'regex', 'vim', 'vimdoc',
+
+  'bash', 'fish', -- Shell
+  'toml',
+  'lua', 'luadoc', 'luap',
+
+  'json', 'json5',
+  'yaml',
+  'markdown', 'markdown_inline',
+
+  'javascript', 'jsdoc', 'tsx', 'typescript',
+  'css', 'html', 'scss', -- Web
   -- stylua: ignore end
 }
 

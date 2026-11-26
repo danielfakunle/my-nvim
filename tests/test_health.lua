@@ -35,10 +35,12 @@ local function has_line(lines, pattern)
   return vim.iter(lines):any(function(line) return line:find(pattern) ~= nil end)
 end
 
--- Replace the tool table with one fake feature (Lua source for its tools list: mixed tables can't cross RPC), so
--- the report doesn't depend on what's installed.
+-- Replace the report's sections with one fake section (Lua source for its tools list: mixed tables can't cross
+-- RPC), so the report doesn't depend on what's installed.
 local function use_tools(tools)
-  child.lua(('require("config.health").features = { { name = "Fake", tools = %s } }'):format(tools))
+  child.lua(
+    ('require("config.health").sections = function() return { { name = "Fake", tools = %s } } end'):format(tools)
+  )
 end
 
 -- The formulas of every `brew install` line in the README with (true) or without (false) --cask, sorted.
@@ -58,8 +60,8 @@ local function table_formulas(cask)
   local formulas = child.lua(
     [[
     local cask, set = ...
-    for _, feature in ipairs(require('config.health').features) do
-      for _, tool in ipairs(feature.tools) do
+    for _, section in ipairs(require('config.health').sections()) do
+      for _, tool in ipairs(section.tools) do
         local formula = cask and tool.cask or not cask and tool.brew
         if formula then set[formula] = true end
       end
@@ -78,8 +80,8 @@ local function listed(field)
   return child.lua(
     [[
     local field, set = ...
-    for _, feature in ipairs(require('config.health').features) do
-      for _, tool in ipairs(feature.tools) do
+    for _, section in ipairs(require('config.health').sections()) do
+      for _, tool in ipairs(section.tools) do
         for _, name in ipairs(tool[field] or {}) do set[name] = true end
       end
     end
@@ -154,6 +156,50 @@ describe('health', function()
     vim.fn.delete(dir, 'rf')
     -- One timeout each would be at least 1600 ms.
     expect.equality(ms < 1200, true)
+  end)
+
+  it("builds a Feature's section from its Declaration", function()
+    child.lua([[require('plugins.lang.python').tools = { { 'no-such-python-tool-xyz', brew = 'no-such-formula' } }]])
+    local lines = checkhealth()
+    local heading = vim.iter(ipairs(lines)):find(function(_, line) return line:find('^Python') ~= nil end)
+    expect.equality(heading ~= nil, true)
+    local section = table.concat(vim.list_slice(lines, heading, heading + 6), '\n')
+    expect.equality(section:find('no%-such%-python%-tool%-xyz') ~= nil, true)
+    expect.equality(section:find('%`ruff%`') == nil, true)
+  end)
+
+  it('lists each tool once', function()
+    local exes = child.lua([[
+      local exes = {}
+      for _, section in ipairs(require('config.health').sections()) do
+        for _, tool in ipairs(section.tools) do table.insert(exes, tool[1]) end
+      end
+      return exes
+    ]])
+    local counts = {}
+    for _, exe in ipairs(exes) do
+      counts[exe] = (counts[exe] or 0) + 1
+    end
+    expect.equality(vim.tbl_filter(function(exe) return counts[exe] > 1 end, vim.tbl_keys(counts)), {})
+  end)
+
+  it('lists every server a Feature declares under one of its own tools', function()
+    -- Each Feature on its own: { Feature, server } for every declared server none of its tools lists.
+    local unlisted = child.lua([[
+      local unlisted, checked = {}, 0
+      for _, entry in ipairs(require('config.features').list()) do
+        local feature, listed = entry.feature, {}
+        for _, tool in ipairs(feature and feature.tools or {}) do
+          for _, name in ipairs(tool.lsp or {}) do listed[name] = true end
+        end
+        for name in pairs(feature and feature.servers or {}) do
+          checked = checked + 1
+          if not listed[name] then table.insert(unlisted, { entry.module, name }) end
+        end
+      end
+      return { checked > 0, unlisted }
+    ]])
+    expect.equality(unlisted, { true, {} })
   end)
 
   it('lists every enabled language server', function()

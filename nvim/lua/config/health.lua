@@ -1,6 +1,7 @@
--- :checkhealth config: the external tools each feature expects on the system (see "External tools come from
--- system packages, not mason"). Tests never check these tools, so this is the only place their presence is
--- verified. `features` is the one tool table: README.md's brew lines and tests/test_health.lua both follow it.
+-- :checkhealth config: the external tools each Feature expects on the system (see "External tools come from
+-- system packages, not mason"), one section per Feature, in the Feature list's order. Tests never check these tools,
+-- so this is the only place their presence is verified. Each Feature declares its tools (config/features.lua);
+-- README.md's brew lines and tests/test_health.lua follow them.
 
 local M = {}
 
@@ -13,9 +14,11 @@ local M = {}
 ---@diagnostic disable-next-line: duplicate-doc-alias
 ---@alias config.health.Tool { [1]: string, brew?: string, cask?: string, version?: boolean, optional?: boolean, project?: boolean, lsp?: string[], formatters?: string[], note?: string }
 
----@type { name: string, tools: config.health.Tool[] }[]
-M.features = {
-  {
+-- The old tool table (expand-contract), by module, for the modules config.features still lists as old-style.
+-- Converting a module moves its tools into its Declaration and deletes its entry here.
+---@type table<string, { name: string, tools: config.health.Tool[] }>
+local old_tools = {
+  ['plugins.snacks_core'] = {
     name = 'Core',
     tools = {
       { 'git', version = true, note = 'gitsigns, git pickers, vim.pack' },
@@ -23,31 +26,21 @@ M.features = {
       { 'fd', brew = 'fd', version = true, note = 'Snacks files picker' },
     },
   },
-  {
+  ['plugins.treesitter'] = {
     name = 'Treesitter',
     tools = {
       { 'tree-sitter', brew = 'tree-sitter-cli', version = true, note = 'builds parsers' },
       { 'cc', version = true, note = 'C compiler for parsers (Xcode Command Line Tools)' },
     },
   },
-  {
+  ['plugins.git'] = {
     name = 'Git',
     tools = {
       { 'lazygit', brew = 'lazygit', version = true },
       { 'gh', brew = 'gh', version = true, note = 'GitHub issue and PR pickers' },
     },
   },
-  {
-    name = 'TypeScript/JavaScript',
-    tools = {
-      { 'tsc', brew = 'typescript', version = true, lsp = { 'tsc' }, note = 'TypeScript 7 language server' },
-      { 'vtsls', brew = 'vtsls', version = true, lsp = { 'vtsls' }, note = 'projects on TypeScript < 7' },
-      { 'oxlint', brew = 'oxlint', version = true, lsp = { 'oxlint' } },
-      { 'vscode-eslint-language-server', brew = 'vscode-langservers-extracted', lsp = { 'eslint' } },
-      { 'eslint', project = true, note = "the ESLint server uses the project's eslint" },
-    },
-  },
-  {
+  ['plugins.formatting'] = {
     name = 'Web formatting (JS/TS, JSON, YAML, TOML, CSS, HTML, Markdown)',
     tools = {
       { 'oxfmt', brew = 'oxfmt', version = true, formatters = { 'oxfmt' } },
@@ -59,19 +52,57 @@ M.features = {
       },
     },
   },
-  {
-    name = 'JSON',
-    tools = { { 'vscode-json-language-server', brew = 'vscode-langservers-extracted', lsp = { 'jsonls' } } },
+  ['plugins.sidekick'] = {
+    name = 'AI (sidekick)',
+    tools = {
+      { 'claude', cask = 'claude-code', version = true, optional = true, note = 'Claude Code' },
+      { 'opencode', brew = 'opencode', version = true, optional = true },
+    },
   },
-  {
-    name = 'YAML',
-    tools = { { 'yaml-language-server', brew = 'yaml-language-server', lsp = { 'yamlls' } } },
+
+  ['plugins.lang.shell'] = {
+    name = 'Shell and fish',
+    tools = {
+      { 'shfmt', brew = 'shfmt', version = true, formatters = { 'shfmt' } },
+      { 'fish_indent', brew = 'fish', version = true, formatters = { 'fish_indent' }, note = 'comes with fish' },
+    },
   },
-  {
+  ['plugins.lang.toml'] = {
     name = 'TOML',
     tools = { { 'tombi', brew = 'tombi', version = true, lsp = { 'tombi' } } },
   },
-  {
+  ['plugins.lang.lua'] = {
+    name = 'Lua',
+    tools = {
+      { 'lua-language-server', brew = 'lua-language-server', version = true, lsp = { 'lua_ls' } },
+      { 'stylua', brew = 'stylua', version = true, formatters = { 'stylua' } },
+    },
+  },
+
+  ['plugins.lang.json'] = {
+    name = 'JSON',
+    tools = { { 'vscode-json-language-server', brew = 'vscode-langservers-extracted', lsp = { 'jsonls' } } },
+  },
+  ['plugins.lang.yaml'] = {
+    name = 'YAML',
+    tools = { { 'yaml-language-server', brew = 'yaml-language-server', lsp = { 'yamlls' } } },
+  },
+  ['plugins.lang.markdown'] = {
+    name = 'Markdown',
+    tools = { { 'markdown-oxide', brew = 'markdown-oxide', version = true, lsp = { 'markdown_oxide' } } },
+  },
+
+  ['plugins.lang.typescript'] = {
+    name = 'TypeScript/JavaScript',
+    tools = {
+      { 'tsc', brew = 'typescript', version = true, lsp = { 'tsc' }, note = 'TypeScript 7 language server' },
+      { 'vtsls', brew = 'vtsls', version = true, lsp = { 'vtsls' }, note = 'projects on TypeScript < 7' },
+      { 'oxlint', brew = 'oxlint', version = true, lsp = { 'oxlint' } },
+      { 'vscode-eslint-language-server', brew = 'vscode-langservers-extracted', lsp = { 'eslint' } },
+      { 'eslint', project = true, note = "the ESLint server uses the project's eslint" },
+    },
+  },
+  ['plugins.lang.web'] = {
     name = 'CSS, HTML and Tailwind',
     tools = {
       { 'vscode-css-language-server', brew = 'vscode-langservers-extracted', lsp = { 'cssls' } },
@@ -79,39 +110,21 @@ M.features = {
       { 'tailwindcss-language-server', brew = 'tailwindcss-language-server', lsp = { 'tailwindcss' } },
     },
   },
-  {
-    name = 'Markdown',
-    tools = { { 'markdown-oxide', brew = 'markdown-oxide', version = true, lsp = { 'markdown_oxide' } } },
-  },
-  {
-    name = 'Python',
-    tools = {
-      { 'ty', brew = 'ty', version = true, lsp = { 'ty' } },
-      { 'ruff', brew = 'ruff', version = true, lsp = { 'ruff' }, formatters = { 'ruff_format' } },
-    },
-  },
-  {
-    name = 'Shell and fish',
-    tools = {
-      { 'shfmt', brew = 'shfmt', version = true, formatters = { 'shfmt' } },
-      { 'fish_indent', brew = 'fish', version = true, formatters = { 'fish_indent' }, note = 'comes with fish' },
-    },
-  },
-  {
-    name = 'Lua',
-    tools = {
-      { 'lua-language-server', brew = 'lua-language-server', version = true, lsp = { 'lua_ls' } },
-      { 'stylua', brew = 'stylua', version = true, formatters = { 'stylua' } },
-    },
-  },
-  {
-    name = 'AI (sidekick)',
-    tools = {
-      { 'claude', cask = 'claude-code', version = true, optional = true, note = 'Claude Code' },
-      { 'opencode', brew = 'opencode', version = true, optional = true },
-    },
-  },
 }
+
+-- The report's sections, in the Feature list's order: a Feature's from its Declaration (none when it declares no
+-- tools), an old-style module's from the old tool table. Tests replace this to report fake tools.
+---@return { name: string, tools: config.health.Tool[] }[]
+function M.sections()
+  local sections = {}
+  for _, entry in ipairs(require('config.features').list()) do
+    local feature = entry.feature
+    local section = feature and feature.tools and { name = assert(feature.name), tools = feature.tools }
+      or not feature and old_tools[entry.module]
+    if section then sections[#sections + 1] = section end
+  end
+  return sections
+end
 
 -- How long (ms) the probes may take, all together (they run at once): any still running then count as failed.
 M.timeout = 3000
@@ -212,8 +225,9 @@ function M.check()
   local deadline = vim.uv.hrtime() / 1e6 + M.timeout
   ---@type table<config.health.Tool, { cmd: string[], job: vim.SystemObj }>
   local probes = {}
-  for _, feature in ipairs(M.features) do
-    for _, tool in ipairs(feature.tools) do
+  local sections = M.sections()
+  for _, section in ipairs(sections) do
+    for _, tool in ipairs(section.tools) do
       local cmd = probe(tool)
       if cmd then
         local started, job = pcall(vim.system, cmd, { text = true })
@@ -222,9 +236,9 @@ function M.check()
     end
   end
 
-  for _, feature in ipairs(M.features) do
-    vim.health.start(feature.name)
-    for _, tool in ipairs(feature.tools) do
+  for _, section in ipairs(sections) do
+    vim.health.start(section.name)
+    for _, tool in ipairs(section.tools) do
       local p = probes[tool]
       report(tool, p and p.cmd, p and p.job, deadline)
     end

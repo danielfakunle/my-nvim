@@ -7,7 +7,10 @@ teardown(function() child.stop() end)
 
 describe('treesitter', function()
   it('loads every listed parser', function()
-    local parsers = child.lua_get("require('plugins.treesitter').parsers")
+    local parsers = child.lua_get(
+      "vim.list_extend(vim.deepcopy(require('plugins.treesitter').parsers), require('config.features').parsers())"
+    )
+    expect.equality(vim.list_contains(parsers, 'python'), true)
     expect.equality(#parsers > 0, true)
     -- From deps/xdg, not just Neovim's bundled copy (lua, markdown, query, vim, vimdoc).
     local installed = child.lua_get("require('nvim-treesitter.config').get_installed('parsers')")
