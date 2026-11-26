@@ -52,9 +52,9 @@ map('n', 'N', "'nN'[v:searchforward].'zv'", { expr = true, desc = 'Prev Search R
 map({ 'x', 'o' }, 'N', "'nN'[v:searchforward]", { expr = true, desc = 'Prev Search Result' })
 
 -- Undo break-points
-map('i', ',', ',<c-g>u')
-map('i', '.', '.<c-g>u')
-map('i', ';', ';<c-g>u')
+map('i', ',', ',<c-g>u', { desc = 'Undo Break-point' })
+map('i', '.', '.<c-g>u', { desc = 'Undo Break-point' })
+map('i', ';', ';<c-g>u', { desc = 'Undo Break-point' })
 
 map({ 'i', 'x', 'n', 's' }, '<C-s>', '<cmd>w<cr><esc>', { desc = 'Save File' })
 map('x', '<', '<gv', { desc = 'Indent Left' })
