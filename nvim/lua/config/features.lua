@@ -46,12 +46,7 @@ M.modules = {
 -- Modules not yet turned into Features (expand-contract): they do their work when required, so only setup()
 -- requires them, and health uses its old tool table for them. Converting one deletes its line here.
 ---@type table<string, true>
-M.old_style = {
-
-  ['plugins.lang.shell'] = true,
-  ['plugins.lang.toml'] = true,
-  ['plugins.lang.lua'] = true,
-}
+M.old_style = {}
 
 -- Every module in order, with its Feature (nil for an old-style module, which isn't required). Requiring a Feature
 -- needs no plugin, so this works anywhere the config is on the runtimepath.

@@ -1,9 +1,14 @@
 local expect = MiniTest.expect
-local child = require('tests.helpers').new_config_neovim()
+local helpers = require('tests.helpers')
+local child = helpers.new_config_neovim()
+local clean = helpers.new_clean_neovim()
 
 before_each(function() child.setup() end)
 
-teardown(function() child.stop() end)
+teardown(function()
+  child.stop()
+  clean.stop()
+end)
 
 -- The blink sources a buffer of filetype ft completes from, sorted (blink's order isn't meaningful: ranking comes
 -- from score_offset). FileType is ignored, so no server starts.
@@ -23,6 +28,34 @@ local function enabled_sources(ft)
 end
 
 describe('lua', function()
+  it('declares its server, formatter, parsers and tools, and does nothing when required', function()
+    clean.setup()
+    local declared = clean.lua([[
+      local lua = require('plugins.lang.lua')
+      return {
+        servers = vim.tbl_keys(lua.servers),
+        formatters = lua.formatters,
+        parsers = lua.parsers,
+        tools = vim.tbl_map(function(tool) return tool[1] end, lua.tools),
+        setup = type(lua.setup),
+        enabled = vim.lsp.is_enabled('lua_ls'),
+        loaded = vim.tbl_filter(
+          function(name) return package.loaded[name] ~= nil end,
+          { 'lazydev', 'blink.cmp', 'plugins.formatting' }
+        ),
+      }
+    ]])
+    expect.equality(declared, {
+      servers = { 'lua_ls' },
+      formatters = { lua = { 'stylua' } },
+      parsers = { 'lua', 'luadoc', 'luap' },
+      tools = { 'lua-language-server', 'stylua' },
+      setup = 'function',
+      enabled = false,
+      loaded = {},
+    })
+  end)
+
   it('enables lua_ls', function() expect.equality(child.lua_get('vim.lsp.is_enabled("lua_ls")'), true) end)
 
   it("keeps lspconfig's definition", function()
@@ -78,10 +111,6 @@ describe('lua', function()
 
   it('has the lua, luadoc and luap parsers', function()
     for _, lang in ipairs({ 'lua', 'luadoc', 'luap' }) do
-      expect.equality(
-        { lang, child.lua_get('vim.list_contains(require("plugins.treesitter").parsers, ...)', { lang }) },
-        { lang, true }
-      )
       expect.equality({ lang, child.lua_get('pcall(vim.treesitter.language.add, ...)', { lang }) }, { lang, true })
     end
   end)

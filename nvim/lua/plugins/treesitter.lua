@@ -15,10 +15,6 @@ local M = {
 M.parsers = {
   -- stylua: ignore start
   'diff', 'git_config', 'git_rebase', 'gitcommit', 'gitignore', 'printf', 'query', 'regex', 'vim', 'vimdoc',
-
-  'bash', 'fish', -- Shell
-  'toml',
-  'lua', 'luadoc', 'luap',
   -- stylua: ignore end
 }
 

@@ -17,27 +17,7 @@ local M = {}
 -- The old tool table (expand-contract), by module, for the modules config.features still lists as old-style.
 -- Converting a module moves its tools into its Declaration and deletes its entry here.
 ---@type table<string, { name: string, tools: config.health.Tool[] }>
-local old_tools = {
-
-  ['plugins.lang.shell'] = {
-    name = 'Shell and fish',
-    tools = {
-      { 'shfmt', brew = 'shfmt', version = true, formatters = { 'shfmt' } },
-      { 'fish_indent', brew = 'fish', version = true, formatters = { 'fish_indent' }, note = 'comes with fish' },
-    },
-  },
-  ['plugins.lang.toml'] = {
-    name = 'TOML',
-    tools = { { 'tombi', brew = 'tombi', version = true, lsp = { 'tombi' } } },
-  },
-  ['plugins.lang.lua'] = {
-    name = 'Lua',
-    tools = {
-      { 'lua-language-server', brew = 'lua-language-server', version = true, lsp = { 'lua_ls' } },
-      { 'stylua', brew = 'stylua', version = true, formatters = { 'stylua' } },
-    },
-  },
-}
+local old_tools = {}
 
 -- The report's sections, in the Feature list's order: a Feature's from its Declaration (none when it declares no
 -- tools), an old-style module's from the old tool table. Tests replace this to report fake tools.
