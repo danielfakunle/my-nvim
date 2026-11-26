@@ -37,9 +37,9 @@ return {
     local get_option = vim.filetype.get_option
     ---@diagnostic disable-next-line: duplicate-set-field
     vim.filetype.get_option = function(filetype, option)
-      local get_lang, own = vim.treesitter.language.get_lang, vim.bo.filetype
-      if option == 'commentstring' and get_lang(filetype) == 'markdown' and get_lang(own) == 'markdown' then
-        filetype = own
+      local get_lang, buf_filetype = vim.treesitter.language.get_lang, vim.bo.filetype
+      if option == 'commentstring' and get_lang(filetype) == 'markdown' and get_lang(buf_filetype) == 'markdown' then
+        filetype = buf_filetype
       end
       return get_option(filetype, option)
     end

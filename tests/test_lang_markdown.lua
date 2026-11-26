@@ -90,7 +90,7 @@ end
 
 -- Each line in markdown, then mdx: a paragraph (its text is in the markdown_inline tree), then a thematic break and
 -- an indented code block (only in the markdown tree).
-local function expect_comments()
+local function expect_own_commentstrings()
   for _, case in ipairs({
     { line = 'hello world', markdown = '<!-- hello world -->', mdx = '{/* hello world */}' },
     { line = '---', markdown = '<!-- --- -->', mdx = '{/* --- */}' },
@@ -125,17 +125,19 @@ describe('comments', function()
       end
     ]])
     expect.equality(child.lua_get('vim.treesitter.language.get_filetypes("markdown")'), { 'markdown', 'pandoc', 'mdx' })
-    expect_comments()
+    expect_own_commentstrings()
   end)
 
-  -- Without ts-comments, filetypes with no commentstring answer '' rather than nil, so gc never falls back to the
-  -- buffer's own and markdown would get mdx's on every line.
-  it("uses each filetype's own comments without ts-comments", function()
+  -- ts-comments answers nil for a filetype with no commentstring (pandoc, markdown_inline), where Neovim answers ''.
+  -- With '', gc never falls back to the buffer's own commentstring, so markdown would get mdx's on every line. Turn
+  -- the nils into '' under the markdown Feature's wrapper by setting it up again on top.
+  it("uses each filetype's own comments when no filetype answers nil", function()
     child.lua([[
-      vim.filetype.get_option = require('ts-comments.config')._get_option
+      local get_option = vim.filetype.get_option
+      vim.filetype.get_option = function(...) return get_option(...) or '' end
       require('plugins.lang.markdown').setup()
     ]])
-    expect_comments()
+    expect_own_commentstrings()
   end)
 end)
 
