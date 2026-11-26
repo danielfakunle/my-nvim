@@ -155,16 +155,18 @@ end
 ---@return table<string, string[] | 'oxfmt_rule'>
 function M.registered() return vim.deepcopy(registered) end
 
--- The conform entry for buf as filetype ft (default: the buffer's), or nil when ft has no registered formatters.
+-- The entry conform holds for filetype ft (default: buf's filetype), resolved for buf where it's the oxfmt rule's
+-- choice: the formatter names with their options (lsp_format = 'never'). Nil when ft has no registered formatters.
 -- Not called `formatters`, which the Feature list would read as this Feature's formatter Declaration.
 ---@param buf integer
 ---@param ft? string
 ---@return conform.FiletypeFormatterInternal?
 function M.formatters_for(buf, ft)
   ft = ft or vim.bo[buf].filetype
-  local formatters = registered[ft]
-  if type(formatters) == 'table' then return vim.deepcopy(formatters) end
-  if formatters then return oxfmt_rule(buf, ft) end
+  if not registered[ft] then return nil end
+  local entry = require('conform').formatters_by_ft[ft]
+  if type(entry) == 'function' then entry = entry(buf) end
+  return vim.deepcopy(entry)
 end
 
 return M

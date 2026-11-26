@@ -26,6 +26,21 @@ end
 
 local function buf_lines() return child.api.nvim_buf_get_lines(0, 0, -1, false) end
 
+-- formatting.formatters_for() as filetype ft, for a buffer named file (added without loading it, so no filetype, no
+-- LSP), or for a new scratch buffer when file is nil. Split into names and options: a mixed list/dict table can't
+-- cross RPC.
+local function formatters_for(file, ft)
+  return child.lua(
+    [[
+    local file, ft = ...
+    local buf = file and vim.fn.bufadd(file) or vim.api.nvim_create_buf(false, true)
+    local f = require('plugins.formatting').formatters_for(buf, ft)
+    return { names = { unpack(f) }, lsp_format = f.lsp_format, quiet = f.quiet }
+  ]],
+    { file or false, ft }
+  )
+end
+
 describe('conform', function()
   it(
     'formats synchronously, within 3000 ms, falling back to the LSP',
@@ -63,23 +78,21 @@ describe('registration', function()
     expect.equality(got[1], got[2])
   end)
 
-  it('hands conform fixed formatters as they are', function()
+  it('hands conform fixed formatters as they are, never letting an LSP format', function()
     child.lua('require("plugins.formatting").register({ fmt_fixed = { "a", "b" } })')
     expect.equality(child.lua_get('require("plugins.formatting").registered().fmt_fixed'), { 'a', 'b' })
-    -- Split into names and options: a mixed list/dict table can't cross RPC.
-    expect.equality(child.lua_get('{ unpack(require("conform").formatters_by_ft.fmt_fixed) }'), { 'a', 'b' })
+    expect.equality(formatters_for(nil, 'fmt_fixed'), { names = { 'a', 'b' }, lsp_format = 'never' })
+    expect.equality(child.lua_get('require("plugins.formatting").formatters_for(0, "fmt_none")'), vim.NIL)
   end)
 
   -- Servers keep their own formatting capabilities: this is what stops them formatting what conform owns.
   it('never lets an LSP format a registered filetype', function()
     local got = child.lua([[
-      local conform, formatting = require('conform'), require('plugins.formatting')
+      local formatting = require('plugins.formatting')
       formatting.register({ fmt_fixed = { 'a' }, fmt_rule = 'oxfmt_rule' })
       local buf, by_ft = vim.fn.bufadd(vim.fn.tempname()), {}
       for ft in pairs(formatting.registered()) do
-        local entry = conform.formatters_by_ft[ft]
-        if type(entry) == 'function' then entry = entry(buf) end
-        by_ft[ft] = entry.lsp_format or 'unset'
+        by_ft[ft] = formatting.formatters_for(buf, ft).lsp_format or 'unset'
       end
       return by_ft
     ]])
@@ -278,18 +291,8 @@ describe('oxfmt rule', function()
 
   after_each(function() vim.fn.delete(tmp, 'rf') end)
 
-  -- The formatters chosen for a buffer named rel as filetype ft (default typescript), added without loading it (so
-  -- no filetype, no LSP). Split into names and options: a mixed list/dict table can't cross RPC.
-  local function formatters(rel, ft)
-    return child.lua(
-      [[
-      local file, ft = ...
-      local f = require('plugins.formatting').formatters_for(vim.fn.bufadd(file), ft)
-      return { names = { unpack(f) }, lsp_format = f.lsp_format, quiet = f.quiet }
-    ]],
-      { path(rel), ft or 'typescript' }
-    )
-  end
+  -- The formatters chosen for a buffer named rel as filetype ft (default typescript).
+  local function formatters(rel, ft) return formatters_for(path(rel), ft or 'typescript') end
 
   local notes = function() return child.lua_get('_G.notes') end
 
@@ -322,11 +325,7 @@ describe('oxfmt rule', function()
     tree({ ['app/.prettierrc'] = '{}' })
     install_prettier('app')
     child.fn.chdir(path('app'))
-    local f = child.lua([[
-      local f = require('plugins.formatting').formatters_for(vim.api.nvim_create_buf(false, true), 'typescript')
-      return { names = { unpack(f) }, lsp_format = f.lsp_format }
-    ]])
-    expect.equality(f, prettier)
+    expect.equality(formatters_for(nil, 'typescript'), prettier)
   end)
 
   it('never chooses Prettier for a filetype Prettier cannot format', function()
