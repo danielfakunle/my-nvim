@@ -17,6 +17,15 @@ local function edit_script()
   child.bo.filetype = 'bash'
 end
 
+-- Diffs the current buffer against a scratch copy with line `lnum` changed to `text`, back in the original window.
+local function diff_against_copy(lnum, text)
+  local copy = child.api.nvim_buf_get_lines(0, 0, -1, false)
+  copy[lnum] = text
+  child.cmd('vnew')
+  child.api.nvim_buf_set_lines(0, 0, -1, false, copy)
+  child.cmd('diffthis | wincmd p | diffthis')
+end
+
 -- Visual, not a yank or delete: 'clipboard' is unnamedplus, and a test must not touch the real clipboard.
 local function selected_lines(keys)
   child.type_keys(keys, '<Esc>')
@@ -96,36 +105,40 @@ describe('treesitter moves', function()
 
   it('follows diff hunks with ]c and [c in diff mode', function()
     edit_script()
-    child.cmd('vnew')
-    local other = vim.deepcopy(script)
-    other[6] = '  echo 3'
-    child.api.nvim_buf_set_lines(0, 0, -1, false, other)
-    child.cmd('diffthis | wincmd p | diffthis')
+    diff_against_copy(6, '  echo 3')
     child.type_keys('gg', ']c')
     expect.equality(child.fn.line('.'), 6)
     child.type_keys('G', '[c')
     expect.equality(child.fn.line('.'), 6)
   end)
 
-  it('moves to class ends with ]C and [C in diff mode', function()
+  it('moves to class ends with ]C and [C in diff mode, leaving ]c to the hunks', function()
     -- Python, for its @class.outer. Its servers start and are refused (see tests/helpers.lua): harmless here.
-    local classes =
-      { 'class A:', '    def f(self):', '        pass', '', '', 'class B:', '    def g(self):', '        pass' }
+    -- Each class ends after its method, so class ends (4, 10) differ from function ends (3, 9).
+    local classes = {
+      'class A:',
+      '    def f(self):',
+      '        pass',
+      '    x = 1',
+      '',
+      '',
+      'class B:',
+      '    def g(self):',
+      '        pass',
+      '    x = 2',
+    }
     child.api.nvim_buf_set_lines(0, 0, -1, false, classes)
     child.bo.filetype = 'python'
-    child.cmd('vnew')
-    local other = vim.deepcopy(classes)
-    other[7] = '    def h(self):'
-    child.api.nvim_buf_set_lines(0, 0, -1, false, other)
-    child.cmd('diffthis | wincmd p | diffthis')
+    diff_against_copy(8, '    def h(self):')
     child.type_keys('gg', ']C')
-    expect.equality(child.fn.line('.'), 3)
+    expect.equality(child.fn.line('.'), 4)
     child.type_keys(']C')
-    expect.equality(child.fn.line('.'), 8)
+    expect.equality(child.fn.line('.'), 10)
     child.type_keys('[C')
-    expect.equality(child.fn.line('.'), 3)
+    expect.equality(child.fn.line('.'), 4)
+    -- The hunk (8), not the next class start (7).
     child.type_keys('gg', ']c')
-    expect.equality(child.fn.line('.'), 7)
+    expect.equality(child.fn.line('.'), 8)
   end)
 end)
 
