@@ -119,6 +119,24 @@ describe('TS/JS servers', function()
     expect.equality(root_for('vtsls', 'app/src/index.ts'), vim.NIL)
   end)
 
+  -- lspconfig's root_dir picks the binary (node_modules/.bin/tsc, tsc, tsgo, ...) and its cmd starts it: both must
+  -- come from one load of lsp/tsc.lua, which caches the choice per root.
+  it("starts the project's own tsc in a TypeScript 7 project", function()
+    project('app', '7.0.2')
+    local argv = child.lua(
+      [[
+      local file = ...
+      local config, argv = vim.lsp.config.tsc, nil
+      config.root_dir(vim.fn.bufadd(file), function(dir) config.root_dir = dir end)
+      vim.lsp.rpc.start = function(cmd) argv = cmd end
+      config.cmd({}, config)
+      return argv
+    ]],
+      { path('app/src/index.ts') }
+    )
+    expect.equality(argv, { path('app/node_modules/.bin/tsc'), '--lsp', '--stdio' })
+  end)
+
   it('gives vtsls a project on TypeScript older than 7', function()
     project('old', '5.9.3')
     expect.equality(root_for('tsc', 'old/src/index.ts'), vim.NIL)

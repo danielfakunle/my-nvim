@@ -19,18 +19,31 @@ local inlay_hints = {
   enumMemberValues = { enabled = true },
 }
 
----@type table<string, fun(bufnr: integer, on_dir: fun(root_dir?: string))>
-local lspconfig_roots = {}
+---@type table<string, vim.lsp.Config>
+local lspconfigs = {}
 
--- lspconfig's own root_dir for server (its project-root and binary detection), read from its lsp/<server>.lua on
--- first use. vim.lsp.config[server].root_dir would be the wrapper below, once our config is merged in.
+-- lspconfig's own config for server, loaded from its lsp/<server>.lua on first use and kept: vim.lsp.config[server]
+-- would have our wrappers below merged in. Everything taken from it must come from this one load, as tsc's root_dir
+-- caches the binary it picks per root (node_modules/.bin/tsc, tsc, tsgo, ...) for its cmd to start.
 ---@param server string
-local function lspconfig_root(server)
-  if not lspconfig_roots[server] then
+---@return vim.lsp.Config
+local function lspconfig(server)
+  if not lspconfigs[server] then
     local file = assert(vim.api.nvim_get_runtime_file('lsp/' .. server .. '.lua', false)[1])
-    lspconfig_roots[server] = assert(assert(loadfile(file))().root_dir)
+    lspconfigs[server] = assert(loadfile(file))()
   end
-  return lspconfig_roots[server]
+  return lspconfigs[server]
+end
+
+-- A cmd that starts server as lspconfig's cmd does: with the binary its root_dir picked for the project.
+---@param server string
+---@return fun(dispatchers: vim.lsp.rpc.Dispatchers, config: vim.lsp.ClientConfig): vim.lsp.rpc.PublicClient
+local function lspconfig_cmd(server)
+  return function(dispatchers, config)
+    local cmd = lspconfig(server).cmd
+    assert(type(cmd) == 'function', server .. ": lspconfig's cmd is not a function")
+    return cmd(dispatchers, config)
+  end
 end
 
 -- A root_dir that roots server as lspconfig does, only in projects whose TypeScript is legacy (older than 7) or not,
@@ -40,7 +53,9 @@ end
 ---@return fun(bufnr: integer, on_dir: fun(root_dir?: string))
 local function root_when(server, legacy)
   return function(bufnr, on_dir)
-    if require('util.project').typescript_legacy(bufnr) == legacy then lspconfig_root(server)(bufnr, on_dir) end
+    if require('util.project').typescript_legacy(bufnr) == legacy then
+      assert(lspconfig(server).root_dir)(bufnr, on_dir)
+    end
   end
 end
 
@@ -57,6 +72,7 @@ return {
   servers = {
     tsc = {
       root_dir = root_when('tsc', false),
+      cmd = lspconfig_cmd('tsc'),
       settings = { ['js/ts'] = { inlayHints = inlay_hints } },
     },
     vtsls = {
