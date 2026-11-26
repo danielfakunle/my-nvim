@@ -76,7 +76,7 @@ describe('json', function()
   it("sends the server SchemaStore.nvim's catalog, loaded at server start", function()
     local count = child.lua_get('#require("schemastore").json.schemas()')
     expect.equality(count > 100, true)
-    expect.equality(child.lua_get('vim.lsp.config.jsonls.settings.json'), { validate = { enable = true } })
+    expect.equality(child.lua_get('vim.lsp.config.jsonls.settings.json'), {})
     expect.equality(schemas_sent('jsonls'), { count, count })
   end)
 

@@ -12,12 +12,12 @@ return {
   servers = {
     jsonls = {
       -- The catalog is large, so it's loaded when a server starts, not at startup. In place: the client already
-      -- holds this settings table, and a replacement would never reach the server.
+      -- holds this settings table, and a replacement would never reach the server. So settings.json must exist.
       before_init = function(_, config)
         local json = config.settings.json --[[@as table]]
         json.schemas = require('schemastore').json.schemas()
       end,
-      settings = { json = { validate = { enable = true } } },
+      settings = { json = {} },
     },
   },
   formatters = { json = 'oxfmt_rule', jsonc = 'oxfmt_rule', json5 = 'oxfmt_rule' },
