@@ -168,6 +168,44 @@ describe('health', function()
     expect.equality(section:find('%`ruff%`') == nil, true)
   end)
 
+  it('builds the Core, Treesitter, Git, formatting and AI sections from their Declarations', function()
+    local sections = child.lua([[
+      local sections = {}
+      for _, section in ipairs(require('config.health').sections()) do
+        sections[section.name] = section.tools
+      end
+      local ret = {}
+      for _, module in ipairs({ 'plugins.snacks_core', 'plugins.treesitter', 'plugins.git', 'plugins.formatting', 'plugins.sidekick' }) do
+        local feature = require(module)
+        table.insert(ret, {
+          module,
+          feature.name,
+          sections[feature.name] == feature.tools,
+          vim.tbl_map(function(tool) return { tool[1], tool.optional == true, tool.project == true } end, feature.tools),
+        })
+      end
+      return ret
+    ]])
+    expect.equality(sections, {
+      {
+        'plugins.snacks_core',
+        'Core',
+        true,
+        { { 'git', false, false }, { 'rg', false, false }, { 'fd', false, false } },
+      },
+      { 'plugins.treesitter', 'Treesitter', true, { { 'tree-sitter', false, false }, { 'cc', false, false } } },
+      { 'plugins.git', 'Git', true, { { 'lazygit', false, false }, { 'gh', false, false } } },
+      -- The oxfmt rule's tools: oxfmt, and the project's own Prettier.
+      {
+        'plugins.formatting',
+        'Formatting (the oxfmt rule)',
+        true,
+        { { 'oxfmt', false, false }, { 'prettier', false, true } },
+      },
+      { 'plugins.sidekick', 'AI (sidekick)', true, { { 'claude', true, false }, { 'opencode', true, false } } },
+    })
+  end)
+
   it('lists each tool once', function()
     local exes = child.lua([[
       local exes = {}

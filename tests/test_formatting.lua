@@ -247,7 +247,7 @@ describe('format keys', function()
   end)
 end)
 
--- The oxfmt rule, through formatting.formatters(). Projects in a fresh temp dir, built per test from
+-- The oxfmt rule, through formatting.formatters_for(). Projects in a fresh temp dir, built per test from
 -- { [relative path] = lines }.
 describe('oxfmt rule', function()
   local tmp
@@ -284,7 +284,7 @@ describe('oxfmt rule', function()
     return child.lua(
       [[
       local file, ft = ...
-      local f = require('plugins.formatting').formatters(vim.fn.bufadd(file), ft)
+      local f = require('plugins.formatting').formatters_for(vim.fn.bufadd(file), ft)
       return { names = { unpack(f) }, lsp_format = f.lsp_format, quiet = f.quiet }
     ]],
       { path(rel), ft or 'typescript' }

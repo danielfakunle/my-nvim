@@ -1,9 +1,14 @@
 local expect = MiniTest.expect
-local child = require('tests.helpers').new_config_neovim()
+local helpers = require('tests.helpers')
+local child = helpers.new_config_neovim()
+local clean = helpers.new_clean_neovim()
 
 before_each(function() child.setup() end)
 
-teardown(function() child.stop() end)
+teardown(function()
+  child.stop()
+  clean.stop()
+end)
 
 local function desc(mode, lhs)
   return child.lua('local lhs, mode = ...; return vim.fn.maparg(lhs, mode, false, true).desc', { lhs, mode })
@@ -129,6 +134,15 @@ describe('TODO search', function()
         title = 'Todo/Fix/Fixme',
       },
     })
+  end)
+
+  it('reads the keywords and their pattern without setup', function()
+    clean.setup()
+    local result = clean.lua([[
+      local comments = require('plugins.comments')
+      return { comments.keywords.TODO, comments.pattern({ 'TODO', 'FIX' }), MiniHipatterns == nil }
+    ]])
+    expect.equality(result, { 'MiniHipatternsTodo', '\\b(FIX|TODO):', true })
   end)
 
   it('finds keywords in a file with that pattern', function()

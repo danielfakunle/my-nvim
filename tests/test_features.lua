@@ -68,4 +68,57 @@ describe('feature list', function()
       parsers = { 'a', 'shared', 'b' },
     })
   end)
+
+  it('requires every Feature without running it or loading a plugin', function()
+    -- A clean child has no plugin on the runtimepath, so a Feature requiring one fails here.
+    local result = child.lua([[
+      local function state()
+        local maps = 0
+        for _, mode in ipairs({ 'n', 'x', 'o', 'i', 'c', 't' }) do
+          maps = maps + #vim.api.nvim_get_keymap(mode)
+        end
+        return { maps = maps, autocmds = #vim.api.nvim_get_autocmds({}) }
+      end
+      local before, loaded = state(), vim.tbl_keys(package.loaded)
+      local features = require('config.features')
+      local list = features.list()
+
+      local modules = {}
+      for _, entry in ipairs(list) do
+        if entry.feature then
+          assert(type(entry.feature) == 'table', entry.module)
+          assert(entry.feature.setup == nil or type(entry.feature.setup) == 'function', entry.module)
+          modules[entry.module] = true
+        end
+      end
+      local new = vim.tbl_filter(function(name)
+        return not vim.list_contains(loaded, name) and not name:find('^config%.') and not name:find('^plugins%.')
+          and not name:find('^util%.')
+      end, vim.tbl_keys(package.loaded))
+      return { unchanged = vim.deep_equal(before, state()), new_modules = new, modules = modules, parsers = features.parsers() }
+    ]])
+    expect.equality(result.unchanged, true)
+    expect.equality(result.new_modules, {})
+    -- The Features with no language (the rest are the Language features).
+    for _, module in ipairs({
+      'plugins.snacks_core',
+      'plugins.editing',
+      'plugins.treesitter',
+      'plugins.textobjects',
+      'plugins.ui',
+      'plugins.git',
+      'plugins.comments',
+      'plugins.lsp',
+      'plugins.completion',
+      'plugins.formatting',
+      'plugins.sidekick',
+      'plugins.sessions',
+    }) do
+      expect.equality({ module, result.modules[module] }, { module, true })
+    end
+    -- The treesitter Feature's own parsers, readable without its setup.
+    for _, lang in ipairs({ 'diff', 'gitcommit', 'query', 'vimdoc' }) do
+      expect.equality({ lang, vim.list_contains(result.parsers, lang) }, { lang, true })
+    end
+  end)
 end)

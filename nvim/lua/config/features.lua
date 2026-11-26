@@ -47,18 +47,6 @@ M.modules = {
 -- requires them, and health uses its old tool table for them. Converting one deletes its line here.
 ---@type table<string, true>
 M.old_style = {
-  ['plugins.snacks_core'] = true,
-  ['plugins.editing'] = true,
-  ['plugins.treesitter'] = true,
-  ['plugins.textobjects'] = true,
-  ['plugins.ui'] = true,
-  ['plugins.git'] = true,
-  ['plugins.comments'] = true,
-  ['plugins.lsp'] = true,
-  ['plugins.completion'] = true,
-  ['plugins.formatting'] = true,
-  ['plugins.sidekick'] = true,
-  ['plugins.sessions'] = true,
 
   ['plugins.lang.shell'] = true,
   ['plugins.lang.toml'] = true,

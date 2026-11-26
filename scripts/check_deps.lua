@@ -23,11 +23,8 @@ end
 check(head('deps/mini.nvim') == locked['mini.nvim'].rev, 'deps/mini.nvim (the test runner) at the locked revision')
 check(#vim.fn.glob(opt .. 'blink.cmp/target/release/libblink_cmp_fuzzy.*', true, true) > 0, 'blink.cmp fuzzy binary')
 
--- The parser list: the treesitter module's (without its install on load), then every Feature's.
-package.loaded['nvim-treesitter'] = { install = function() end }
-local parsers = dofile('nvim/lua/plugins/treesitter.lua').parsers
-vim.list_extend(parsers, require('config.features').parsers())
-for _, lang in ipairs(parsers) do
+-- Every parser the Features declare (reading the Declarations needs no plugin).
+for _, lang in ipairs(require('config.features').parsers()) do
   check(vim.uv.fs_stat(vim.fn.stdpath('data') .. '/site/parser/' .. lang .. '.so') ~= nil, 'parser ' .. lang)
 end
 

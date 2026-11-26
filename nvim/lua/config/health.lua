@@ -18,47 +18,6 @@ local M = {}
 -- Converting a module moves its tools into its Declaration and deletes its entry here.
 ---@type table<string, { name: string, tools: config.health.Tool[] }>
 local old_tools = {
-  ['plugins.snacks_core'] = {
-    name = 'Core',
-    tools = {
-      { 'git', version = true, note = 'gitsigns, git pickers, vim.pack' },
-      { 'rg', brew = 'ripgrep', version = true, note = 'Snacks grep picker' },
-      { 'fd', brew = 'fd', version = true, note = 'Snacks files picker' },
-    },
-  },
-  ['plugins.treesitter'] = {
-    name = 'Treesitter',
-    tools = {
-      { 'tree-sitter', brew = 'tree-sitter-cli', version = true, note = 'builds parsers' },
-      { 'cc', version = true, note = 'C compiler for parsers (Xcode Command Line Tools)' },
-    },
-  },
-  ['plugins.git'] = {
-    name = 'Git',
-    tools = {
-      { 'lazygit', brew = 'lazygit', version = true },
-      { 'gh', brew = 'gh', version = true, note = 'GitHub issue and PR pickers' },
-    },
-  },
-  ['plugins.formatting'] = {
-    name = 'Web formatting (JS/TS, JSON, YAML, TOML, CSS, HTML, Markdown)',
-    tools = {
-      { 'oxfmt', brew = 'oxfmt', version = true, formatters = { 'oxfmt' } },
-      {
-        'prettier',
-        project = true,
-        formatters = { 'prettier' },
-        note = 'replaces oxfmt where the project has a Prettier config',
-      },
-    },
-  },
-  ['plugins.sidekick'] = {
-    name = 'AI (sidekick)',
-    tools = {
-      { 'claude', cask = 'claude-code', version = true, optional = true, note = 'Claude Code' },
-      { 'opencode', brew = 'opencode', version = true, optional = true },
-    },
-  },
 
   ['plugins.lang.shell'] = {
     name = 'Shell and fish',

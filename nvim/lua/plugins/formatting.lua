@@ -4,10 +4,19 @@
 -- Registered filetypes never use LSP formatting, so no server needs its formatting switched off; filetypes nobody
 -- registers use an attached LSP's formatting.
 
-local conform = require('conform')
-local toggle = require('snacks.toggle')
-
-local M = {}
+local M = {
+  name = 'Formatting (the oxfmt rule)',
+  -- The oxfmt rule's tools.
+  tools = {
+    { 'oxfmt', brew = 'oxfmt', version = true, formatters = { 'oxfmt' } },
+    {
+      'prettier',
+      project = true,
+      formatters = { 'prettier' },
+      note = 'replaces oxfmt where the project has a Prettier config',
+    },
+  },
+}
 
 -- The autoformat switches, as in LazyVim: vim.b.autoformat when set, else vim.g.autoformat, on unless false.
 ---@param buf? integer Defaults to the current buffer.
@@ -31,42 +40,46 @@ local function set_autoformat(enable, buffer_only)
   end
 end
 
-conform.setup({
-  -- Synchronous and not quiet: conform's defaults.
-  default_format_opts = { timeout_ms = 3000, lsp_format = 'fallback' },
-  -- A missing formatter fails quietly (ADR-0002; :checkhealth config lists it). Formatter failures still notify.
-  notify_no_formatters = false,
-  formatters_by_ft = {},
-  formatters = {
-    injected = { options = { ignore_errors = true } },
-  },
-  format_on_save = function(buf)
-    if autoformat(buf) then return {} end
-  end,
-})
+function M.setup()
+  local conform = require('conform')
+  conform.setup({
+    -- Synchronous and not quiet: conform's defaults.
+    default_format_opts = { timeout_ms = 3000, lsp_format = 'fallback' },
+    -- A missing formatter fails quietly (ADR-0002; :checkhealth config lists it). Formatter failures still notify.
+    notify_no_formatters = false,
+    formatters_by_ft = {},
+    formatters = {
+      injected = { options = { ignore_errors = true } },
+    },
+    format_on_save = function(buf)
+      if autoformat(buf) then return {} end
+    end,
+  })
 
--- gq formats with conform too (falling back to the built-in formatting when no formatter applies).
-vim.o.formatexpr = "v:lua.require'conform'.formatexpr()"
+  -- gq formats with conform too (falling back to the built-in formatting when no formatter applies).
+  vim.o.formatexpr = "v:lua.require'conform'.formatexpr()"
 
-local map = vim.keymap.set
-map({ 'n', 'x' }, '<leader>cf', function() conform.format() end, { desc = 'Format' })
-map(
-  { 'n', 'x' },
-  '<leader>cF',
-  function() conform.format({ formatters = { 'injected' } }) end,
-  { desc = 'Format Injected Langs' }
-)
+  local map = vim.keymap.set
+  map({ 'n', 'x' }, '<leader>cf', function() conform.format() end, { desc = 'Format' })
+  map(
+    { 'n', 'x' },
+    '<leader>cF',
+    function() conform.format({ formatters = { 'injected' } }) end,
+    { desc = 'Format Injected Langs' }
+  )
 
-toggle({
-  name = 'Auto Format (Global)',
-  get = function() return vim.g.autoformat ~= false end,
-  set = function(state) set_autoformat(state) end,
-}):map('<leader>uf')
-toggle({
-  name = 'Auto Format (Buffer)',
-  get = function() return autoformat() end,
-  set = function(state) set_autoformat(state, true) end,
-}):map('<leader>uF')
+  local toggle = require('snacks.toggle')
+  toggle({
+    name = 'Auto Format (Global)',
+    get = function() return vim.g.autoformat ~= false end,
+    set = function(state) set_autoformat(state) end,
+  }):map('<leader>uf')
+  toggle({
+    name = 'Auto Format (Buffer)',
+    get = function() return autoformat() end,
+    set = function(state) set_autoformat(state, true) end,
+  }):map('<leader>uF')
+end
 
 -- The oxfmt rule: oxfmt by default, the project's own Prettier where the project has a Prettier config and no oxfmt
 -- config, and Prettier can format the filetype. In a monorepo the nearer config wins (a package's .prettierrc beats a
@@ -140,10 +153,11 @@ function M.oxfmt_rule_formatters() return { 'oxfmt', 'prettier' } end
 local registered = {}
 
 -- Set the formatters of each filetype (fixed conform formatter names, or 'oxfmt_rule'), replacing any earlier
--- registration. Language features call this; nothing else writes conform's formatters_by_ft. LSP formatting never
--- stands in on a registered filetype, not even when its formatter isn't installed.
+-- registration. Language features call this, after setup(); nothing else writes conform's formatters_by_ft. LSP
+-- formatting never stands in on a registered filetype, not even when its formatter isn't installed.
 ---@param by_ft table<string, string[] | 'oxfmt_rule'>
 function M.register(by_ft)
+  local conform = require('conform')
   for ft, formatters in pairs(by_ft) do
     registered[ft] = formatters
     if type(formatters) == 'table' then
@@ -159,10 +173,11 @@ end
 function M.registered() return vim.deepcopy(registered) end
 
 -- The conform entry for buf as filetype ft (default: the buffer's), or nil when ft has no registered formatters.
+-- Not called `formatters`, which the Feature list would read as this Feature's formatter Declaration.
 ---@param buf integer
 ---@param ft? string
 ---@return conform.FiletypeFormatterInternal?
-function M.formatters(buf, ft)
+function M.formatters_for(buf, ft)
   ft = ft or vim.bo[buf].filetype
   local formatters = registered[ft]
   if type(formatters) == 'table' then return vim.deepcopy(formatters) end
