@@ -3,8 +3,6 @@
 -- JSX commentstrings already come from nvim-treesitter's queries (0.12's `gc` reads their metadata); ts-comments
 -- adds more than one comment style per language, so `gcc` also uncomments e.g. a `/* */` line in TS/JS.
 
-vim.pack.add({ 'https://github.com/folke/ts-comments.nvim' }, { confirm = false })
-
 require('ts-comments').setup()
 
 local M = {}

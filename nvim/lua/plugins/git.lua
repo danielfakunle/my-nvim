@@ -1,8 +1,6 @@
 -- Git: gitsigns (hunks, signs, blame) and the Snacks git tools (lazygit, git pickers, gitbrowse).
 -- Keymaps from "Keymap port from LazyVim". lazygit and gh are external tools, expected on the system.
 
-vim.pack.add({ 'https://github.com/lewis6991/gitsigns.nvim' }, { confirm = false })
-
 local Snacks = require('snacks')
 local gitsigns = require('gitsigns')
 local root = require('util.root')

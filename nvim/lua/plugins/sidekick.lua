@@ -3,8 +3,6 @@
 -- See "sidekick.nvim CLI-only setup"; keymaps from "Keymap port from LazyVim". 'autoread' (a Neovim default)
 -- lets cli.watch reload files the CLI edits. :checkhealth sidekick always reports one harmless Copilot error.
 
-vim.pack.add({ 'https://github.com/folke/sidekick.nvim' }, { confirm = false })
-
 -- nes.enabled must be the literal false: setup() enables NES on anything else.
 require('sidekick').setup({
   nes = { enabled = false },

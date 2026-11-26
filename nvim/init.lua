@@ -1,7 +1,7 @@
 -- Neovim 0.12's experimental messages and cmdline UI (ui2), first so it presents every startup message.
 require('vim._core.ui2').enable()
 
--- Order matters: leader keys (options) before keymaps, PackChanged hooks before the first vim.pack.add (pack).
+-- Order matters: leader keys (options) before keymaps, and every plugin on the runtimepath (pack) before any Feature.
 require('config.options')
 require('config.pack')
 require('config.keymaps')
@@ -20,7 +20,7 @@ require('plugins.formatting')
 require('plugins.sidekick')
 require('plugins.sessions')
 
--- Language features, after LSP core and formatting (they enable servers and add conform formatters).
+-- Language features, after formatting (they add formatters to conform's table, which its setup() rebuilds).
 require('plugins.lang.python')
 require('plugins.lang.shell')
 require('plugins.lang.typescript')

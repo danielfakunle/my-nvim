@@ -9,8 +9,6 @@
 --
 -- External tools: `brew install markdown-oxide oxfmt`.
 
-vim.pack.add({ 'https://github.com/MeanderingProgrammer/render-markdown.nvim' }, { confirm = false })
-
 vim.filetype.add({ extension = { mdx = 'mdx' } })
 vim.treesitter.language.register('markdown', 'mdx')
 

@@ -19,3 +19,15 @@ _Avoid_: Dependency, Mason package
 **Project tool**:
 A program a feature uses only when the project provides it in its own dependencies (a project's formatter or linter), never expected on the system.
 _Avoid_: Local tool, dev dependency
+
+**Declaration**:
+What a Feature states about itself as data (external tools, servers, formatters, parsers, clue group labels), readable without running the Feature.
+_Avoid_: Plugin spec, opts
+
+**oxfmt rule**:
+oxfmt by default; the project's own Prettier where the project has a nearer Prettier config and Prettier can format the filetype.
+_Avoid_: Web format, web formatter
+
+**Project detection**:
+The facts about a buffer's project read from its files (nearest config, TypeScript version, monorepo root, installed project tools).
+_Avoid_: Root (that's `util.root`'s LSP → git → cwd answer)

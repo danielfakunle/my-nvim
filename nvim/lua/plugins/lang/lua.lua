@@ -3,8 +3,6 @@
 -- defaults). Linting is lua_ls' diagnostics only; luacheck stays a `make lint` tool.
 -- External tools: `brew install lua-language-server stylua`.
 
-vim.pack.add({ 'https://github.com/folke/lazydev.nvim' }, { confirm = false })
-
 -- Defaults: no extra library entries, on in every Lua workspace (a project's .luarc.json still wins in LuaLS).
 require('lazydev').setup()
 

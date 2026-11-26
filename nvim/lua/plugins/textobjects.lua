@@ -1,8 +1,6 @@
 -- Textobjects: mini.ai (from mini.nvim) selects, nvim-treesitter-textobjects (main) supplies the `textobjects`
 -- queries and the ]f/]c/]a moves. See "Treesitter extras and remaining LazyVim core".
 
-vim.pack.add({ 'https://github.com/nvim-treesitter/nvim-treesitter-textobjects' }, { confirm = false })
-
 -- a/i objects, LazyVim's set. Treesitter ones read the `textobjects` queries the plugin above ships.
 local ai = require('mini.ai')
 local ts = ai.gen_spec.treesitter

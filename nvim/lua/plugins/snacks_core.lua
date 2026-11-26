@@ -1,8 +1,6 @@
 -- snacks.nvim: picker (also vim.ui.select), input (vim.ui.input), bigfile, bufdelete, words, rename, terminal.
 -- Keymaps from "Keymap port from LazyVim"; "root" variants use util.root (LSP root → .git → cwd).
 
-vim.pack.add({ 'https://github.com/folke/snacks.nvim' }, { confirm = false })
-
 local Snacks = require('snacks')
 local root = require('util.root')
 

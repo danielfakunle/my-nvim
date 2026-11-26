@@ -11,7 +11,7 @@ end)
 describe('pack', function()
   before_each(function() child.setup() end)
 
-  it('installs plugins without asking for confirmation', function()
+  it('installs every plugin in one call, without asking for confirmation', function()
     -- Record each vim.pack.add() call's options, then source the config.
     child.lua([[
       _G.add_opts = {}
@@ -24,11 +24,9 @@ describe('pack', function()
     child.cmd('luafile nvim/init.lua')
 
     local calls = child.lua_get('_G.add_opts')
-    expect.equality(#calls > 0, true)
-    for _, opts in ipairs(calls) do
-      expect.equality(type(opts), 'table')
-      expect.equality(opts.confirm, false)
-    end
+    expect.equality(#calls, 1)
+    expect.equality(type(calls[1]), 'table')
+    expect.equality(calls[1].confirm, false)
   end)
 end)
 

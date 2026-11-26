@@ -4,7 +4,7 @@ local child = require('tests.helpers').new_config_neovim()
 local lockfile = 'nvim/nvim-pack-lock.json'
 
 -- A module of each plugin that proves it's on the runtimepath, or { runtime = file } for a plugin with no Lua
--- (data only). Every plugin must be listed here.
+-- (data only). Every plugin must be listed here, in config.pack and in the lockfile.
 local plugin_modules = {
   ['blink.cmp'] = 'blink.cmp',
   ['conform.nvim'] = 'conform',
@@ -34,6 +34,22 @@ describe('startup', function()
   end)
 
   it('uses the built-in catppuccin colorscheme', function() expect.equality(child.g.colors_name, 'catppuccin') end)
+
+  it('lists the same plugins here, in config.pack and in the lockfile', function()
+    -- vim.pack names a plugin after its repository, unless the spec names it.
+    local packed = child.lua_get([[vim.tbl_map(function(spec)
+      if type(spec) == 'string' then spec = { src = spec } end
+      return spec.name or spec.src:gsub('%.git$', ''):match('[^/]+$')
+    end, require('config.pack').specs)]])
+    table.sort(packed)
+    local listed = vim.tbl_keys(plugin_modules)
+    table.sort(listed)
+    local locked = vim.tbl_keys(vim.json.decode(table.concat(vim.fn.readfile(lockfile), '\n')).plugins)
+    table.sort(locked)
+
+    expect.equality(packed, listed)
+    expect.equality(packed, locked)
+  end)
 
   it('activates every plugin at its locked revision', function()
     local locked = vim.json.decode(table.concat(vim.fn.readfile(lockfile), '\n')).plugins

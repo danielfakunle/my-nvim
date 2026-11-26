@@ -9,17 +9,23 @@ local function desc(mode, lhs)
   return child.lua('local lhs, mode = ...; return vim.fn.maparg(lhs, mode, false, true).desc', { lhs, mode })
 end
 
--- Highlighted text and its group in the current buffer, once mini.hipatterns has drawn them.
-local function highlights()
-  child.lua('MiniHipatterns.update()')
-  return child.lua([[
+-- Highlighted text and its group in the current buffer, once mini.hipatterns has drawn `count` of them.
+local function highlights(count)
+  -- update() draws through a timer and scheduled callbacks, so a read right after it can miss some keywords.
+  return child.lua(
+    [[
+    local count = ...
+    MiniHipatterns.update()
+    vim.wait(1000, function() return #MiniHipatterns.get_matches() >= count end)
     local ret = {}
     for _, m in ipairs(MiniHipatterns.get_matches()) do
       local text = vim.api.nvim_buf_get_text(0, m.lnum - 1, m.col - 1, m.end_lnum - 1, m.end_col - 1, {})[1]
       table.insert(ret, { text, m.hl_group })
     end
     return ret
-  ]])
+  ]],
+    { count }
+  )
 end
 
 describe('ts-comments', function()
@@ -62,7 +68,7 @@ describe('TODO highlights', function()
       '-- WARN: e PERF: f NOTE: g TEST: h',
     })
     local found = {}
-    for _, h in ipairs(highlights()) do
+    for _, h in ipairs(highlights(8)) do
       found[h[1]] = h[2]
     end
     expect.equality(found, {
@@ -79,7 +85,7 @@ describe('TODO highlights', function()
 
   it('skips a keyword without a colon or inside a word', function()
     child.api.nvim_buf_set_lines(0, 0, -1, false, { 'local TEST = 1', 'x_TODO: MYNOTE: TODOS:' })
-    expect.equality(highlights(), {})
+    expect.equality(highlights(0), {})
   end)
 end)
 

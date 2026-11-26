@@ -3,8 +3,6 @@
 -- Language feature registers its filetypes through M.register(), either with fixed formatters or with the oxfmt rule.
 -- Filetypes nobody registers use an attached LSP's formatting.
 
-vim.pack.add({ 'https://github.com/stevearc/conform.nvim' }, { confirm = false })
-
 local conform = require('conform')
 local toggle = require('snacks.toggle')
 

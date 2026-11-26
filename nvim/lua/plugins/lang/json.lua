@@ -3,9 +3,6 @@
 -- or the project's Prettier), never jsonls'.
 -- External tool: `brew install vscode-langservers-extracted` (also the CSS, HTML and ESLint servers).
 
--- Also added by the YAML feature: each language feature is self-contained, and a second add is a no-op.
-vim.pack.add({ 'https://github.com/b0o/SchemaStore.nvim' }, { confirm = false })
-
 vim.lsp.config('jsonls', {
   -- The catalog is large, so it's loaded when a server starts, not at startup. In place: the client already holds
   -- this settings table, and a replacement would never reach the server.

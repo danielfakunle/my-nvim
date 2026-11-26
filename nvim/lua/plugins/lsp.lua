@@ -2,8 +2,6 @@
 -- LSP keymaps from "Keymap port from LazyVim", inlay hints and the diagnostics config. No server is enabled here:
 -- each language feature calls vim.lsp.enable() for its own servers.
 
-vim.pack.add({ 'https://github.com/neovim/nvim-lspconfig' }, { confirm = false })
-
 local Snacks = require('snacks')
 local picker = Snacks.picker
 

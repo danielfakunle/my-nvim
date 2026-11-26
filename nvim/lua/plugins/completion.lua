@@ -2,12 +2,6 @@
 -- expand through vim.snippet, with friendly-snippets as the snippet library. No AI sources, and no ghost text in
 -- insert mode (blink's default).
 
-vim.pack.add({
-  'https://github.com/rafamadriz/friendly-snippets',
-  -- main is V2 (needs a Rust build); v1 downloads its fuzzy binary on setup().
-  { src = 'https://github.com/saghen/blink.cmp', version = vim.version.range('1') },
-}, { confirm = false })
-
 require('blink.cmp').setup({
   -- <CR> accepts, <C-y> selects and accepts. See "Keymap port from LazyVim".
   keymap = {
