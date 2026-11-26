@@ -18,10 +18,14 @@ install_pack:
 	ln -sfn ../../../nvim $(XDG_DIR)/config/nvim
 	nvim --clean --headless -l scripts/install_pack.lua
 
-# Tests stay offline: they never install anything, so fail fast when the deps are missing or incomplete.
+# Tests stay offline: they never install anything, so fail fast when the deps are missing or incomplete. Then clear
+# what the last run's children left in the state dir (undo files from 'undofile', swap, shada, logs), so it doesn't
+# grow run after run; nvim-pack.log, from install_pack, stays.
 require_deps:
 	@test -d $(MINI_DIR) && test -d $(XDG_DIR) || { echo "missing $(MINI_DIR) or $(XDG_DIR): run 'make install'" >&2; exit 1; }
 	@nvim --clean --headless -l scripts/check_deps.lua
+	@rm -rf $(XDG_DIR)/state/nvim/undo $(XDG_DIR)/state/nvim/swap $(XDG_DIR)/state/nvim/shada \
+		$(XDG_DIR)/state/nvim/lsp.log $(XDG_DIR)/state/nvim/nvim.log
 
 test: require_deps
 	nvim --headless --noplugin -u ./scripts/test_init.lua -c "lua MiniTest.run()"
