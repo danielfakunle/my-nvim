@@ -43,19 +43,11 @@ M.modules = {
   'plugins.lang.lua',
 }
 
--- Modules not yet turned into Features (expand-contract): they do their work when required, so only setup()
--- requires them, and health uses its old tool table for them. Converting one deletes its line here.
----@type table<string, true>
-M.old_style = {}
-
--- Every module in order, with its Feature (nil for an old-style module, which isn't required). Requiring a Feature
--- needs no plugin, so this works anywhere the config is on the runtimepath.
----@return { module: string, feature?: config.Feature }[]
+-- Every module in order, with its Feature. Requiring a Feature needs no plugin, so this works anywhere the config is
+-- on the runtimepath.
+---@return { module: string, feature: config.Feature }[]
 function M.list()
-  return vim.tbl_map(function(module)
-    if M.old_style[module] then return { module = module } end
-    return { module = module, feature = require(module) }
-  end, M.modules)
+  return vim.tbl_map(function(module) return { module = module, feature = require(module) } end, M.modules)
 end
 
 -- Every parser the Features declare, in order, each once.
@@ -63,7 +55,7 @@ end
 function M.parsers()
   local parsers, seen = {}, {} ---@type string[], table<string, true>
   for _, entry in ipairs(M.list()) do
-    for _, lang in ipairs(entry.feature and entry.feature.parsers or {}) do
+    for _, lang in ipairs(entry.feature.parsers or {}) do
       if not seen[lang] then
         seen[lang], parsers[#parsers + 1] = true, lang
       end
@@ -91,11 +83,7 @@ function M.setup()
   if #parsers > 0 then require('nvim-treesitter').install(parsers) end
 
   for _, entry in ipairs(M.list()) do
-    if entry.feature then
-      apply(entry.feature)
-    else
-      require(entry.module)
-    end
+    apply(entry.feature)
   end
 end
 

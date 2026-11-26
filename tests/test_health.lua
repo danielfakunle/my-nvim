@@ -227,10 +227,10 @@ describe('health', function()
       local unlisted, checked = {}, 0
       for _, entry in ipairs(require('config.features').list()) do
         local feature, listed = entry.feature, {}
-        for _, tool in ipairs(feature and feature.tools or {}) do
+        for _, tool in ipairs(feature.tools or {}) do
           for _, name in ipairs(tool.lsp or {}) do listed[name] = true end
         end
-        for name in pairs(feature and feature.servers or {}) do
+        for name in pairs(feature.servers or {}) do
           checked = checked + 1
           if not listed[name] then table.insert(unlisted, { entry.module, name }) end
         end
@@ -238,12 +238,6 @@ describe('health', function()
       return { checked > 0, unlisted }
     ]])
     expect.equality(unlisted, { true, {} })
-  end)
-
-  it('lists every enabled language server', function()
-    local enabled = child.lua_get('vim.tbl_keys(vim.lsp._enabled_configs)')
-    table.sort(enabled)
-    expect.equality(listed('lsp'), enabled)
   end)
 
   it('lists every formatter conform runs', function()

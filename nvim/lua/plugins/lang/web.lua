@@ -81,7 +81,7 @@ return {
     },
   },
   formatters = { css = 'oxfmt_rule', scss = 'oxfmt_rule', less = 'oxfmt_rule', html = 'oxfmt_rule' },
-  parsers = { 'css', 'html', 'scss' },
+  parsers = { 'css', 'html', 'scss' }, -- no less or tailwind parser exists
   setup = function()
     -- Markdown never holds Tailwind classes; MDX (JSX) can. lspconfig's list is only there once lspconfig is on the
     -- runtimepath, so it's read here rather than in the Declaration.

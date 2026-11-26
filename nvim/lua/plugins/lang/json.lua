@@ -21,5 +21,5 @@ return {
     },
   },
   formatters = { json = 'oxfmt_rule', jsonc = 'oxfmt_rule', json5 = 'oxfmt_rule' },
-  parsers = { 'json', 'json5' },
+  parsers = { 'json', 'json5' }, -- no jsonc parser exists: json covers it
 }

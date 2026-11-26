@@ -5,8 +5,8 @@ before_each(function() child.setup() end)
 
 teardown(function() child.stop() end)
 
--- Run the Feature list's setup over fake modules: an old-style one and a Feature, with nvim-treesitter and the
--- formatting module replaced by recorders. Returns what happened, in order.
+-- Run the Feature list's setup over fake Features, with nvim-treesitter and the formatting module replaced by
+-- recorders. Returns what happened, in order.
 local function setup_fakes()
   return child.lua([[
     local calls = {}
@@ -14,7 +14,7 @@ local function setup_fakes()
     package.loaded['plugins.formatting'] = {
       register = function(by_ft) table.insert(calls, { 'register', by_ft }) end,
     }
-    package.preload['fake.old'] = function() table.insert(calls, { 'old-style module runs' }) end
+    package.preload['fake.none'] = function() return {} end
     package.preload['fake.feature'] = function()
       return {
         servers = { fake_ls = { cmd = { 'fake-ls' } }, other_ls = {} },
@@ -32,8 +32,7 @@ local function setup_fakes()
     end
 
     local features = require('config.features')
-    features.modules = { 'fake.old', 'fake.feature' }
-    features.old_style = { ['fake.old'] = true }
+    features.modules = { 'fake.none', 'fake.feature' }
     features.setup()
     return calls
   ]])
@@ -41,32 +40,75 @@ end
 
 describe('feature list', function()
   it(
-    'installs every declared parser, runs old-style modules, and applies a Declaration before its setup',
+    'installs every declared parser, and applies each Declaration before its setup',
     function()
       expect.equality(setup_fakes(), {
         { 'install', { 'fakelang' } },
-        { 'old-style module runs' },
         { 'register', { fakeft = { 'fakefmt' } } },
         { 'setup', true, true, { 'fake-ls' } },
       })
     end
   )
 
-  it('reads Declarations without running old-style modules or needing plugins', function()
+  it('reads Declarations without running a setup or needing plugins', function()
     local result = child.lua([[
-      package.preload['fake.old'] = function() error('old-style module ran') end
       package.preload['fake.a'] = function() return { parsers = { 'a', 'shared' } } end
-      package.preload['fake.b'] = function() return { parsers = { 'shared', 'b' }, setup = function() end } end
+      package.preload['fake.b'] = function()
+        return { parsers = { 'shared', 'b' }, setup = function() error('setup ran') end }
+      end
       local features = require('config.features')
-      features.modules = { 'fake.a', 'fake.old', 'fake.b' }
-      features.old_style = { ['fake.old'] = true }
-      local list = vim.tbl_map(function(entry) return { entry.module, entry.feature ~= nil } end, features.list())
+      features.modules = { 'fake.a', 'fake.b' }
+      local list = vim.tbl_map(function(entry) return { entry.module, entry.feature.parsers } end, features.list())
       return { list = list, parsers = features.parsers() }
     ]])
     expect.equality(result, {
-      list = { { 'fake.a', true }, { 'fake.old', false }, { 'fake.b', true } },
+      list = { { 'fake.a', { 'a', 'shared' } }, { 'fake.b', { 'shared', 'b' } } },
       parsers = { 'a', 'shared', 'b' },
     })
+  end)
+
+  it('has each parser declared by the one Feature that owns it, treesitter only those no language owns', function()
+    local owners = child.lua([[
+      local owners = {}
+      for _, entry in ipairs(require('config.features').list()) do
+        for _, lang in ipairs(entry.feature.parsers or {}) do
+          owners[lang] = owners[lang] or {}
+          table.insert(owners[lang], entry.module)
+        end
+      end
+      return owners
+    ]])
+    local function own(module, langs, into)
+      for _, lang in ipairs(langs) do
+        into[lang] = { module }
+      end
+      return into
+    end
+    -- The 29 parsers the old list in plugins/treesitter.lua installed: the installed set is unchanged.
+    local expected = {}
+    own('plugins.treesitter', {
+      'diff',
+      'git_config',
+      'git_rebase',
+      'gitcommit',
+      'gitignore',
+      'printf',
+      'query',
+      'regex',
+      'vim',
+      'vimdoc',
+    }, expected)
+    own('plugins.lang.python', { 'python' }, expected)
+    own('plugins.lang.shell', { 'bash', 'fish' }, expected)
+    own('plugins.lang.typescript', { 'javascript', 'jsdoc', 'tsx', 'typescript' }, expected)
+    own('plugins.lang.json', { 'json', 'json5' }, expected)
+    own('plugins.lang.yaml', { 'yaml' }, expected)
+    own('plugins.lang.toml', { 'toml' }, expected)
+    own('plugins.lang.web', { 'css', 'html', 'scss' }, expected)
+    own('plugins.lang.markdown', { 'markdown', 'markdown_inline' }, expected)
+    own('plugins.lang.lua', { 'lua', 'luadoc', 'luap' }, expected)
+    expect.equality(vim.tbl_count(expected), 29)
+    expect.equality(owners, expected)
   end)
 
   it('requires every Feature without running it or loading a plugin', function()
@@ -85,11 +127,9 @@ describe('feature list', function()
 
       local modules = {}
       for _, entry in ipairs(list) do
-        if entry.feature then
-          assert(type(entry.feature) == 'table', entry.module)
-          assert(entry.feature.setup == nil or type(entry.feature.setup) == 'function', entry.module)
-          modules[entry.module] = true
-        end
+        assert(type(entry.feature) == 'table', entry.module)
+        assert(entry.feature.setup == nil or type(entry.feature.setup) == 'function', entry.module)
+        modules[entry.module] = true
       end
       local new = vim.tbl_filter(function(name)
         return not vim.list_contains(loaded, name) and not name:find('^config%.') and not name:find('^plugins%.')

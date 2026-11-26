@@ -14,21 +14,14 @@ local M = {}
 ---@diagnostic disable-next-line: duplicate-doc-alias
 ---@alias config.health.Tool { [1]: string, brew?: string, cask?: string, version?: boolean, optional?: boolean, project?: boolean, lsp?: string[], formatters?: string[], note?: string }
 
--- The old tool table (expand-contract), by module, for the modules config.features still lists as old-style.
--- Converting a module moves its tools into its Declaration and deletes its entry here.
----@type table<string, { name: string, tools: config.health.Tool[] }>
-local old_tools = {}
-
--- The report's sections, in the Feature list's order: a Feature's from its Declaration (none when it declares no
--- tools), an old-style module's from the old tool table. Tests replace this to report fake tools.
+-- The report's sections, one per Feature that declares tools, from its Declaration, in the Feature list's order.
+-- Tests replace this to report fake tools.
 ---@return { name: string, tools: config.health.Tool[] }[]
 function M.sections()
   local sections = {}
   for _, entry in ipairs(require('config.features').list()) do
     local feature = entry.feature
-    local section = feature and feature.tools and { name = assert(feature.name), tools = feature.tools }
-      or not feature and old_tools[entry.module]
-    if section then sections[#sections + 1] = section end
+    if feature.tools then sections[#sections + 1] = { name = assert(feature.name), tools = feature.tools } end
   end
   return sections
 end
