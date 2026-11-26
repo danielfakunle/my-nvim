@@ -1,8 +1,9 @@
 -- TS/JS language feature (see "TypeScript/JavaScript language feature"): JS, TS, JSX/TSX and monorepos.
 --
--- - Server: TypeScript 7's native `tsc` by default; vtsls for projects on an older TypeScript (util.ts_version,
---   chosen per file). Organize imports (<leader>co), rename file (<leader>cR) and source actions (<leader>cA) come
---   from the LSP core keymaps; refactors show in <leader>ca only under vtsls.
+-- - Server: TypeScript 7's native `tsc` by default; vtsls for projects on an older TypeScript (Project
+--   detection's TypeScript version, util.project, chosen per file). Organize imports (<leader>co), rename file
+--   (<leader>cR) and source actions (<leader>cA) come from the LSP core keymaps; refactors show in <leader>ca only
+--   under vtsls.
 -- - Linting: oxlint where an oxlint config exists, ESLint where an ESLint config exists (both when both do).
 -- - Formatting: conform only (the oxfmt rule: oxfmt, or the project's Prettier). No LSP formatting, and the oxfmt
 --   language server is never enabled. Saving only formats; fix-all stays manual (:LspOxlintFixAll,
@@ -48,13 +49,13 @@ return {
   servers = {
     tsc = {
       root_dir = function(bufnr, on_dir)
-        if not require('util.ts_version').legacy(bufnr) then lspconfig_root('tsc')(bufnr, on_dir) end
+        if not require('util.project').typescript_legacy(bufnr) then lspconfig_root('tsc')(bufnr, on_dir) end
       end,
       settings = { ['js/ts'] = { inlayHints = inlay_hints } },
     },
     vtsls = {
       root_dir = function(bufnr, on_dir)
-        if require('util.ts_version').legacy(bufnr) then lspconfig_root('vtsls')(bufnr, on_dir) end
+        if require('util.project').typescript_legacy(bufnr) then lspconfig_root('vtsls')(bufnr, on_dir) end
       end,
       settings = {
         vtsls = { autoUseWorkspaceTsdk = true },

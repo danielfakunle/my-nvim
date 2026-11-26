@@ -82,7 +82,7 @@ describe('TS/JS feature', function()
         enabled = vim.iter(servers):any(vim.lsp.is_enabled),
         loaded = vim.tbl_filter(
           function(name) return package.loaded[name] ~= nil end,
-          { 'plugins.formatting', 'util.ts_version', 'lspconfig' }
+          { 'plugins.formatting', 'util.project', 'lspconfig' }
         ),
       }
     ]])
@@ -111,6 +111,8 @@ describe('TS/JS servers', function()
     expect.equality(child.lua_get('vim.lsp.is_enabled("oxfmt")'), false)
   end)
 
+  -- The version cases (which TypeScript counts as old, monorepos, unknown versions) are Project detection's, in
+  -- tests/test_project.lua. These check only that each server's root_dir asks it.
   it('gives tsc a TypeScript 7 project', function()
     project('app', '7.0.2')
     expect.equality(root_for('tsc', 'app/src/index.ts'), path('app'))
@@ -121,22 +123,6 @@ describe('TS/JS servers', function()
     project('old', '5.9.3')
     expect.equality(root_for('tsc', 'old/src/index.ts'), vim.NIL)
     expect.equality(root_for('vtsls', 'old/src/index.ts'), path('old'))
-  end)
-
-  it('chooses per file in a monorepo with mixed versions', function()
-    project('repo', '7.0.2')
-    tree({ ['repo/packages/legacy/node_modules/typescript/package.json'] = vim.json.encode({ version = '6.0.0' }) })
-    expect.equality(root_for('tsc', 'repo/packages/web/a.ts'), path('repo'))
-    expect.equality(root_for('vtsls', 'repo/packages/web/a.ts'), vim.NIL)
-    expect.equality(root_for('tsc', 'repo/packages/legacy/a.ts'), vim.NIL)
-    expect.equality(root_for('vtsls', 'repo/packages/legacy/a.ts'), path('repo'))
-  end)
-
-  it('gives tsc a project whose TypeScript version is unknown', function()
-    project('app', '7.0.2')
-    vim.fn.delete(path('app/node_modules/typescript'), 'rf')
-    expect.equality(root_for('tsc', 'app/a.js'), path('app'))
-    expect.equality(root_for('vtsls', 'app/a.js'), vim.NIL)
   end)
 
   it(

@@ -17,7 +17,7 @@ local function package_json(t) return vim.json.encode(t) end
 
 before_each(function()
   child.setup()
-  tmp = vim.uv.fs_realpath(vim.fs.dirname(vim.fn.tempname())) .. '/ts_version_' .. vim.uv.hrtime()
+  tmp = vim.uv.fs_realpath(vim.fs.dirname(vim.fn.tempname())) .. '/project_' .. vim.uv.hrtime()
   vim.fn.mkdir(tmp, 'p')
 end)
 
@@ -25,12 +25,16 @@ after_each(function() vim.fn.delete(tmp, 'rf') end)
 
 teardown(function() child.stop() end)
 
--- The helper's answer for a buffer named rel, added without loading it (so no filetype, no LSP).
-local function major(rel) return child.lua_get('require("util.ts_version").major(vim.fn.bufadd(...))', { path(rel) }) end
+-- Project detection's answer for a buffer named rel, added without loading it (so no filetype, no LSP).
+local function major(rel)
+  return child.lua_get('require("util.project").typescript_major(vim.fn.bufadd(...))', { path(rel) })
+end
 
-local function legacy(rel) return child.lua_get('require("util.ts_version").legacy(vim.fn.bufadd(...))', { path(rel) }) end
+local function legacy(rel)
+  return child.lua_get('require("util.project").typescript_legacy(vim.fn.bufadd(...))', { path(rel) })
+end
 
-describe('ts_version.major()', function()
+describe('project.typescript_major()', function()
   it('reads the installed typescript version', function()
     tree({
       ['app/node_modules/typescript/package.json'] = package_json({ name = 'typescript', version = '5.9.3' }),
@@ -45,6 +49,15 @@ describe('ts_version.major()', function()
       ['repo/packages/web/package.json'] = package_json({ name = 'web' }),
     })
     expect.equality(major('repo/packages/web/src/main.tsx'), 7)
+  end)
+
+  it('takes the nearest installed typescript, per file in a monorepo with mixed versions', function()
+    tree({
+      ['repo/node_modules/typescript/package.json'] = package_json({ version = '7.0.2' }),
+      ['repo/packages/legacy/node_modules/typescript/package.json'] = package_json({ version = '6.0.0' }),
+    })
+    expect.equality(major('repo/packages/web/a.ts'), 7)
+    expect.equality(major('repo/packages/legacy/a.ts'), 6)
   end)
 
   it('falls back to the lower bound of the package.json typescript range', function()
@@ -95,9 +108,28 @@ describe('ts_version.major()', function()
   it(
     'is unknown for a buffer with no file',
     function()
-      expect.equality(child.lua_get('require("util.ts_version").major(vim.api.nvim_create_buf(false, true))'), vim.NIL)
+      expect.equality(
+        child.lua_get('require("util.project").typescript_major(vim.api.nvim_create_buf(false, true))'),
+        vim.NIL
+      )
     end
   )
+
+  it('answers for a directory, starting the search in it', function()
+    tree({
+      ['app/package.json'] = package_json({ devDependencies = { typescript = '^7' } }),
+      ['app/legacy/package.json'] = package_json({ devDependencies = { typescript = '^5' } }),
+    })
+    expect.equality(child.lua_get('require("util.project").typescript_major(...)', { path('app/legacy') }), 5)
+    expect.equality(child.lua_get('require("util.project").typescript_major(...)', { path('app') }), 7)
+  end)
+
+  it('defaults to the current buffer', function()
+    tree({ ['app/package.json'] = package_json({ devDependencies = { typescript = '^6' } }) })
+    child.cmd('noautocmd edit ' .. path('app/a.ts'))
+    expect.equality(child.lua_get('require("util.project").typescript_major()'), 6)
+    expect.equality(child.lua_get('require("util.project").typescript_major(0)'), 6)
+  end)
 
   it('remembers the answer per directory', function()
     tree({ ['app/package.json'] = package_json({ devDependencies = { typescript = '^5' } }) })
@@ -122,7 +154,7 @@ describe('ts_version.major()', function()
   end)
 end)
 
-describe('ts_version.legacy()', function()
+describe('project.typescript_legacy()', function()
   it('is true only when the major is known and older than 7', function()
     tree({
       ['old/package.json'] = package_json({ devDependencies = { typescript = '^6.0' } }),
@@ -131,5 +163,18 @@ describe('ts_version.legacy()', function()
     expect.equality(legacy('old/x.ts'), true)
     expect.equality(legacy('new/x.ts'), false)
     expect.equality(legacy('unknown/x.ts'), false)
+  end)
+end)
+
+describe('project cache', function()
+  it('creates the autocmd that clears it on first use, not when required', function()
+    local groups = [[
+      local ok, autocmds = pcall(vim.api.nvim_get_autocmds, { group = 'config_project' })
+      return ok and #autocmds or 0
+    ]]
+    child.lua('require("util.project")')
+    expect.equality(child.lua(groups), 0)
+    major('app/a.ts')
+    expect.equality(child.lua(groups) > 0, true)
   end)
 end)
