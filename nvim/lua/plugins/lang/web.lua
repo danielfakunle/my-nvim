@@ -31,7 +31,7 @@ local function tailwind_root(bufnr, on_dir)
   if fname == '' then return end
   local markers = util.insert_package_json(vim.deepcopy(tailwind_markers), 'tailwindcss', fname)
   markers = util.root_markers_with_field(markers, { 'mix.lock', 'Gemfile.lock' }, 'tailwind', fname)
-  local root = project.nearest_config(bufnr, markers, '/') or project.monorepo_root(bufnr)
+  local root = project.nearest_config(bufnr, { markers }, '/') or project.monorepo_root(bufnr)
   if root then on_dir(root) end
 end
 

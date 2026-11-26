@@ -86,20 +86,25 @@ function M.read_json(file)
   return ok and type(data) == 'table' and data or nil
 end
 
--- The directory holding the nearest of names (the first of them, within one directory), searching from source's
--- directory up to stop. A name with a path in it (theme/static_src/tailwind.config.js) gives the directory the file
--- is in. Never cached.
+-- The directory holding a config named in markers, searching from source's directory up to stop. markers work as
+-- in vim.fs.root(): each entry is searched for in turn, so an earlier one found anywhere up to stop beats a nearer
+-- later one; a nested list is a group of equal priority, where the nearest directory wins (then the first name in
+-- it, as vim.fs.find() does). A name with a path in it (theme/static_src/tailwind.config.js) gives the directory the
+-- file is in. Never cached.
 ---@param source? integer|string A buffer (0 or nil: the current one) or a directory.
----@param names string[]
+---@param markers (string|string[])[]
 ---@param stop string
 ---@return string?
-function M.nearest_config(source, names, stop)
+function M.nearest_config(source, markers, stop)
   local dir = dir_of(source)
   if not dir then return nil end
-  for parent in upward(dir, stop) do
-    for _, name in ipairs(names) do
-      local file = parent .. '/' .. name
-      if vim.uv.fs_stat(file) then return vim.fs.dirname(file) end
+  for _, marker in ipairs(markers) do
+    local names = type(marker) == 'table' and marker or { marker }
+    for parent in upward(dir, stop) do
+      for _, name in ipairs(names) do
+        local file = parent .. '/' .. name
+        if vim.uv.fs_stat(file) then return vim.fs.dirname(file) end
+      end
     end
   end
 end
@@ -111,7 +116,8 @@ local function git_root(source) return M.nearest_config(source, { '.git' }, '/')
 
 local oxlint_configs = { '.oxlintrc.json', '.oxlintrc.jsonc', 'oxlint.config.ts' }
 
--- Where oxlint runs for source: the repo's top-level oxlint config, else the nearest one, up to /. Nil without one.
+-- Where oxlint runs for source: the repo's top-level oxlint config, else the nearest one up to /, the names taking
+-- precedence in their order (.oxlintrc.json anywhere above beats a nearer oxlint.config.ts). Nil without one.
 ---@param source? integer|string
 ---@return string?
 function M.oxlint_root(source)
@@ -146,8 +152,8 @@ end
 
 local oxfmt_configs = { '.oxfmtrc.json', '.oxfmtrc.jsonc', 'oxfmt.config.ts', 'oxfmt.config.mts' }
 
--- Prettier's config files, as conform's prettier formatter looks for them (its cwd), plus package.json's "prettier"
--- key, checked separately.
+-- Prettier's config files: the list conform's prettier formatter finds its cwd with (prettierd.lua's
+-- config_file_names), plus package.json's "prettier" key, checked separately.
 -- stylua: ignore
 local prettier_configs = {
   '.prettierrc', '.prettierrc.json', '.prettierrc.yml', '.prettierrc.yaml', '.prettierrc.json5', '.prettierrc.js',
@@ -156,20 +162,34 @@ local prettier_configs = {
   'prettier.config.mts',
 }
 
--- The nearest formatter config (the oxfmt rule's question): 'oxfmt' or 'prettier', and the directory holding it,
--- searching up to /. oxfmt wins a tie (both in one directory). Nil when there's neither.
+-- The directory holding the nearest Prettier config, whatever its name, up to / (conform's prettier cwd: any directory
+-- entry with a config's name, or a package.json with a "prettier" key).
+---@param dir string
+---@return string?
+local function prettier_root(dir)
+  for parent in upward(dir, '/') do
+    for _, name in ipairs(prettier_configs) do
+      if vim.uv.fs_lstat(parent .. '/' .. name) then return parent end
+    end
+    local pkg = package_json(parent)
+    if pkg and pkg.prettier then return parent end
+  end
+end
+
+-- The nearer formatter config (the oxfmt rule's question): 'oxfmt' or 'prettier', and the directory holding it,
+-- searching up to /. Nil when there's neither. The Prettier config is the nearest one; the oxfmt config's names take
+-- precedence in their order, as in nearest_config(). oxfmt wins a tie (both in one directory).
 ---@param source? integer|string
 ---@return 'oxfmt'|'prettier'|nil kind
 ---@return string? dir
 function M.formatter_config(source)
   local dir = dir_of(source)
   if not dir then return nil end
-  for parent in upward(dir, '/') do
-    if M.nearest_config(parent, oxfmt_configs, parent) then return 'oxfmt', parent end
-    if M.nearest_config(parent, prettier_configs, parent) then return 'prettier', parent end
-    local pkg = package_json(parent)
-    if pkg and pkg.prettier then return 'prettier', parent end
-  end
+  local prettier, oxfmt = prettier_root(dir), M.nearest_config(dir, oxfmt_configs, '/')
+  -- Both are dir or above it, so the longer path is the nearer one.
+  if prettier and not (oxfmt and #oxfmt >= #prettier) then return 'prettier', prettier end
+  if oxfmt then return 'oxfmt', oxfmt end
+  return nil
 end
 
 -- The path of a project tool installed in the nearest node_modules/.bin that has it, searching up to /. Nil when

@@ -175,14 +175,25 @@ local function ask(fn, rel, ...)
 end
 
 describe('project.nearest_config()', function()
-  it('finds the directory holding the nearest of the names, starting at the source', function()
+  -- The markers work as in vim.fs.root(): an earlier entry beats a nearer later one, and a nested list is a group of
+  -- equal priority, where the nearest directory wins (then the first name in it).
+  it('lets an earlier name win over a nearer later one, as vim.fs.root() does', function()
     tree({ ['repo/a.json'] = '{}', ['repo/packages/web/b.json'] = '{}' })
+    expect.equality(ask('nearest_config', 'repo/packages/web/src/x.ts', { 'a.json', 'b.json' }, '/'), path('repo'))
     expect.equality(
-      ask('nearest_config', 'repo/packages/web/src/x.ts', { 'a.json', 'b.json' }, '/'),
+      ask('nearest_config', 'repo/packages/web/src/x.ts', { 'c.json', 'b.json', 'a.json' }, '/'),
       path('repo/packages/web')
     )
-    expect.equality(ask('nearest_config', 'repo/packages/api/x.ts', { 'a.json', 'b.json' }, '/'), path('repo'))
     expect.equality(ask('nearest_config', 'repo/x.ts', { 'c.json' }, '/'), vim.NIL)
+  end)
+
+  it('finds the nearest directory for a group of names of equal priority', function()
+    tree({ ['repo/a.json'] = '{}', ['repo/b.json'] = '{}', ['repo/packages/web/b.json'] = '{}' })
+    expect.equality(
+      ask('nearest_config', 'repo/packages/web/src/x.ts', { { 'a.json', 'b.json' } }, '/'),
+      path('repo/packages/web')
+    )
+    expect.equality(ask('nearest_config', 'repo/packages/api/x.ts', { { 'a.json', 'b.json' } }, '/'), path('repo'))
   end)
 
   it('takes the directory of a name with a path in it', function()
@@ -221,13 +232,20 @@ describe('project.oxlint_root()', function()
   end)
 
   it('uses the nearest config when the repo has none at the top', function()
-    tree({
-      ['repo/.git/HEAD'] = 'ref: refs/heads/main',
-      ['repo/packages/.oxlintrc.json'] = '{}',
-      ['repo/packages/web/oxlint.config.ts'] = '',
-    })
+    tree({ ['repo/.git/HEAD'] = 'ref: refs/heads/main', ['repo/packages/web/.oxlintrc.json'] = '{}' })
     expect.equality(ask('oxlint_root', 'repo/packages/web/src/a.ts'), path('repo/packages/web'))
-    expect.equality(ask('oxlint_root', 'repo/packages/api/a.ts'), path('repo/packages'))
+    expect.equality(ask('oxlint_root', 'repo/packages/api/a.ts'), vim.NIL)
+  end)
+
+  it('gives the config names precedence over nearness: .oxlintrc.json, .oxlintrc.jsonc, oxlint.config.ts', function()
+    tree({ ['repo/.oxlintrc.json'] = '{}', ['repo/packages/web/oxlint.config.ts'] = '' })
+    expect.equality(ask('oxlint_root', 'repo/packages/web/a.ts'), path('repo'))
+    tree({
+      ['git/.git/HEAD'] = 'ref: refs/heads/main',
+      ['git/packages/.oxlintrc.jsonc'] = '{}',
+      ['git/packages/web/oxlint.config.ts'] = '',
+    })
+    expect.equality(ask('oxlint_root', 'git/packages/web/src/a.ts'), path('git/packages'))
   end)
 
   it('counts a git worktree (a .git file) as the repo', function()
@@ -326,6 +344,29 @@ describe('project.formatter_config()', function()
     tree({ ['mono/.prettierrc'] = '{}', ['mono/packages/web/.oxfmtrc.json'] = '{}' })
     expect.equality(formatter_config('mono/packages/web/a.ts'), { 'oxfmt', path('mono/packages/web') })
     expect.equality(formatter_config('mono/packages/api/a.ts'), { 'prettier', path('mono') })
+  end)
+
+  it('gives the oxfmt config names precedence over nearness, as the oxfmt rule always has', function()
+    -- The oxfmt config is .oxfmtrc.json's directory (listed first), not the nearer oxfmt.config.ts's, so the Prettier
+    -- config between them is the nearer one.
+    tree({
+      ['repo/.oxfmtrc.json'] = '{}',
+      ['repo/web/.prettierrc'] = '{}',
+      ['repo/web/oxfmt.config.ts'] = '',
+    })
+    expect.equality(formatter_config('repo/web/a.ts'), { 'prettier', path('repo/web') })
+    tree({ ['alone/.oxfmtrc.jsonc'] = '{}', ['alone/web/oxfmt.config.mts'] = '' })
+    expect.equality(formatter_config('alone/web/a.ts'), { 'oxfmt', path('alone') })
+    tree({ ['near/oxfmt.config.ts'] = '', ['near/web/.oxfmtrc.json'] = '{}' })
+    expect.equality(formatter_config('near/web/a.ts'), { 'oxfmt', path('near/web') })
+  end)
+
+  it("takes the nearest Prettier config, whatever its name (conform's prettier cwd)", function()
+    tree({ ['repo/.prettierrc'] = '{}', ['repo/web/prettier.config.mjs'] = '', ['repo/web/.oxfmtrc.json'] = '{}' })
+    tree({ ['repo/web/ui/prettier.config.mts'] = '' })
+    expect.equality(formatter_config('repo/web/ui/a.ts'), { 'prettier', path('repo/web/ui') })
+    tree({ ['pkg/.prettierrc'] = '{}', ['pkg/web/package.json'] = package_json({ prettier = 'shared-config' }) })
+    expect.equality(formatter_config('pkg/web/a.ts'), { 'prettier', path('pkg/web') })
   end)
 
   it('is nil without either config', function() expect.equality(formatter_config('nothing/a.ts'), {}) end)
