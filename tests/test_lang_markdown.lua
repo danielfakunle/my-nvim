@@ -62,7 +62,7 @@ describe('markdown', function()
   )
 
   it('toggles rendering on <leader>um', function()
-    expect.equality(child.lua_get('vim.fn.maparg(" um", "n", false, true).desc'), 'Toggle Render Markdown')
+    expect.equality(helpers.desc(child, 'n', '<Space>um'), 'Toggle Render Markdown')
     child.lua('vim.api.nvim_feedkeys(vim.keycode("<leader>um"), "x", false)')
     expect.equality(child.lua_get('require("render-markdown.state").enabled'), false)
   end)

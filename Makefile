@@ -2,7 +2,7 @@ DEPS_DIR := deps
 MINI_DIR := $(DEPS_DIR)/mini.nvim
 XDG_DIR := $(DEPS_DIR)/xdg
 
-.PHONY: install install_mini install_pack require_deps clean test test_file lint typecheck check format format_fix
+.PHONY: install install_mini install_pack require_deps clean_state clean test test_file lint typecheck check format format_fix
 
 install: install_mini install_pack
 
@@ -18,19 +18,21 @@ install_pack:
 	ln -sfn ../../../nvim $(XDG_DIR)/config/nvim
 	nvim --clean --headless -l scripts/install_pack.lua
 
-# Tests stay offline: they never install anything, so fail fast when the deps are missing or incomplete. Then clear
-# what the last run's children left in the state dir (undo files from 'undofile', swap, shada, logs), so it doesn't
-# grow run after run; nvim-pack.log, from install_pack, stays.
+# Tests stay offline: they never install anything, so fail fast when the deps are missing or incomplete.
 require_deps:
 	@test -d $(MINI_DIR) && test -d $(XDG_DIR) || { echo "missing $(MINI_DIR) or $(XDG_DIR): run 'make install'" >&2; exit 1; }
 	@nvim --clean --headless -l scripts/check_deps.lua
+
+# What the last run's children left in the state dir (undo files from 'undofile', swap, shada, logs), so it doesn't
+# grow run after run. nvim-pack.log, from install_pack, stays.
+clean_state:
 	@rm -rf $(XDG_DIR)/state/nvim/undo $(XDG_DIR)/state/nvim/swap $(XDG_DIR)/state/nvim/shada \
 		$(XDG_DIR)/state/nvim/lsp.log $(XDG_DIR)/state/nvim/nvim.log
 
-test: require_deps
+test: require_deps clean_state
 	nvim --headless --noplugin -u ./scripts/test_init.lua -c "lua MiniTest.run()"
 
-test_file: require_deps
+test_file: require_deps clean_state
 	@test -n "$(FILE)" || { echo "usage: make test_file FILE=tests/test_foo.lua" >&2; exit 1; }
 	nvim --headless --noplugin -u ./scripts/test_init.lua -c "lua MiniTest.run_file('$(FILE)')"
 

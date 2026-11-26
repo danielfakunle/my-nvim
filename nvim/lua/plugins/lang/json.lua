@@ -12,7 +12,8 @@ return {
   servers = {
     jsonls = {
       -- The catalog is large, so it's loaded when a server starts, not at startup. In place: the client already
-      -- holds this settings table, and a replacement would never reach the server. So settings.json must exist.
+      -- holds this settings table, and a replacement would never reach the server. So settings.json must exist for
+      -- before_init to write into.
       before_init = function(_, config)
         local json = config.settings.json --[[@as table]]
         json.schemas = require('schemastore').json.schemas()

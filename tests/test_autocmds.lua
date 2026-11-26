@@ -59,7 +59,7 @@ describe('autocmds', function()
     child.bo.filetype = 'qf'
     child.lua_get("vim.wait(1000, function() return vim.fn.maparg('q', 'n') ~= '' end)") -- the keymap is scheduled
     expect.equality(child.bo.buflisted, false)
-    expect.equality(child.lua_get("vim.fn.maparg('q', 'n', false, true).desc"), 'Quit buffer')
+    expect.equality(helpers.desc(child, 'n', 'q'), 'Quit buffer')
   end)
 
   it('closes a help-like buffer with q, even in the last window', function()

@@ -86,7 +86,7 @@ end)
 describe('pairs', function()
   it('maps the pairs in insert and command mode only', function()
     for _, mode in ipairs({ 'i', 'c' }) do
-      expect.equality({ mode, child.fn.maparg('(', mode, false, true).desc }, { mode, 'Open action for "()" pair' })
+      expect.equality({ mode, helpers.desc(child, mode, '(') }, { mode, 'Open action for "()" pair' })
     end
     expect.equality(child.fn.maparg('(', 't'), '')
   end)

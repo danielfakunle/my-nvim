@@ -81,7 +81,7 @@ function M.record_snacks(child, paths)
   )
 end
 
--- The calls recorded in the child's _G.calls, oldest first.
+-- The calls a recorder put in the child's _G.calls (M.record_snacks's, or a test file's own), oldest first.
 ---@param child MiniTest.child
 function M.calls(child) return child.lua_get('_G.calls') end
 

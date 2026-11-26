@@ -8,6 +8,12 @@ teardown(function() child.stop() end)
 -- Temp dirs a test made, deleted after it even when an assertion fails.
 local temp_dirs = {}
 
+local function temp_dir()
+  local dir = vim.fn.tempname()
+  table.insert(temp_dirs, dir)
+  return dir
+end
+
 after_each(function()
   for _, dir in ipairs(temp_dirs) do
     vim.fn.delete(dir, 'rf')
@@ -30,8 +36,7 @@ end
 
 -- Fake Node scripts on the child's PATH: one on a Node that runs, one on a Node that doesn't, one via env.
 local function fake_node_scripts()
-  local dir = vim.fn.tempname()
-  table.insert(temp_dirs, dir)
+  local dir = temp_dir()
   script(dir .. '/good/node', { '#!/bin/sh', 'echo v1.2.3' })
   script(dir .. '/bad/node', { '#!/bin/sh', 'echo "Library not loaded" >&2', 'exit 1' })
   script(dir .. '/bin/fake-node-ok', { '#!' .. dir .. '/good/node' })
