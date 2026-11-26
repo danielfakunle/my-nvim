@@ -1,7 +1,8 @@
 # Features declare data; setup stays plain code
 
-Each Feature module returns a table: its **Declaration** (the data it states about itself: external tools, servers,
-formatters, parsers, clue group labels) and, where it has code to run, a `setup` function. Requiring the module does
+Each Feature module returns a table: its **Declaration** (the data it states about itself: its name, the heading of
+its `:checkhealth config` section, and its external tools, servers, formatters, parsers and clue group labels) and,
+where it has code to run, a `setup` function. Requiring the module does
 nothing. The Feature list (`config/features.lua`) owns the ordered list of Features and the one piece of startup
 code that applies Declarations: `vim.lsp.config` + `vim.lsp.enable` for the servers, formatter registration with the
 formatting module, one treesitter install for every parser, then each Feature's `setup`. `:checkhealth config`, its
@@ -14,6 +15,11 @@ already declarative moves into the Declaration. There's no lazy-loading, no `opt
 spec system that turns data into calls, so ADR-0001 (built-in `vim.pack`, no lazy.nvim, every plugin loads at
 startup) still holds. The Declaration fields are the closed list above, each applied by a few lines of the
 Feature list, not a general plugin-spec format.
+
+A Feature module may also export helpers on the same table for other modules to call (formatting's `register`,
+treesitter's `has_query`, comments' `keywords`). The Feature list reads every Declaration field it finds, so a
+helper's name must not be one of them (`name`, `tools`, `servers`, `formatters`, `parsers`, `clues`,
+`setup`): formatting's per-buffer lookup is `formatters_for`, not `formatters`.
 
 ## Consequences
 

@@ -21,7 +21,7 @@ A program a feature uses only when the project provides it in its own dependenci
 _Avoid_: Local tool, dev dependency
 
 **Declaration**:
-What a Feature states about itself as data (external tools, servers, formatters, parsers, clue group labels), readable without running the Feature.
+What a Feature states about itself as data (its name, the heading of its health section, and its external tools, servers, formatters, parsers and clue group labels), readable without running the Feature.
 _Avoid_: Plugin spec, opts
 
 **Feature list**:
