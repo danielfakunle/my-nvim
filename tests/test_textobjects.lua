@@ -106,6 +106,27 @@ describe('treesitter moves', function()
     child.type_keys('G', '[c')
     expect.equality(child.fn.line('.'), 6)
   end)
+
+  it('moves to class ends with ]C and [C in diff mode', function()
+    -- Python, for its @class.outer. Its servers start and are refused (see tests/helpers.lua): harmless here.
+    local classes =
+      { 'class A:', '    def f(self):', '        pass', '', '', 'class B:', '    def g(self):', '        pass' }
+    child.api.nvim_buf_set_lines(0, 0, -1, false, classes)
+    child.bo.filetype = 'python'
+    child.cmd('vnew')
+    local other = vim.deepcopy(classes)
+    other[7] = '    def h(self):'
+    child.api.nvim_buf_set_lines(0, 0, -1, false, other)
+    child.cmd('diffthis | wincmd p | diffthis')
+    child.type_keys('gg', ']C')
+    expect.equality(child.fn.line('.'), 3)
+    child.type_keys(']C')
+    expect.equality(child.fn.line('.'), 8)
+    child.type_keys('[C')
+    expect.equality(child.fn.line('.'), 3)
+    child.type_keys('gg', ']c')
+    expect.equality(child.fn.line('.'), 7)
+  end)
 end)
 
 describe('bracketed', function()
