@@ -49,17 +49,20 @@ local function setup()
 
   -- Whether a client on buf offers organize-imports code actions (statically or by registration). Through
   -- _provider_foreach, which reads both: 0.12 keys registrations by provider, so dynamic_capabilities:get() by
-  -- method finds none.
+  -- method finds none. It's private, so if it's gone or throws, fall back to the static capability alone.
   ---@param buf integer
   local function has_organize_imports(buf)
     local found = false
+    ---@param cap boolean | lsp.CodeActionOptions
+    local function check(cap)
+      for _, kind in ipairs(type(cap) == 'table' and cap.codeActionKinds or {}) do
+        if kind:find('^source%.organizeImports') then found = true end
+      end
+    end
     for _, client in ipairs(vim.lsp.get_clients({ bufnr = buf })) do
-      client:_provider_foreach('textDocument/codeAction', function(cap)
-        ---@cast cap boolean | lsp.CodeActionOptions
-        for _, kind in ipairs(type(cap) == 'table' and cap.codeActionKinds or {}) do
-          if kind:find('^source%.organizeImports') then found = true end
-        end
-      end)
+      if not pcall(client._provider_foreach, client, 'textDocument/codeAction', check) then
+        check((client.server_capabilities or {}).codeActionProvider)
+      end
     end
     return found
   end

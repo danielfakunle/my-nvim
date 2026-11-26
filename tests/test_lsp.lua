@@ -217,6 +217,15 @@ describe('lsp', function()
     expect.equality(buffer_map('n', '<Space>co'), true)
   end)
 
+  -- _provider_foreach is private to 0.12's client: if it goes, the static codeActionKinds still map the key.
+  it('maps Organize Imports from the static capability when the private client API is gone', function()
+    edit_file()
+    child.lua("require('vim.lsp.client')._provider_foreach = function() error('gone') end")
+    attach_lsp(all_capabilities)
+    expect.equality(buffer_map('n', '<Space>co'), true)
+    expect.equality(child.cmd_capture('messages'), '')
+  end)
+
   it('asks for source actions and organize imports with <leader>cA and <leader>co', function()
     edit_file()
     attach_lsp(all_capabilities)
