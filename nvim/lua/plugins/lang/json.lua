@@ -1,19 +1,25 @@
 -- JSON (json, jsonc, json5): jsonls validates against SchemaStore.nvim's catalog. The lockfile pins the catalog;
 -- the server fetches each schema the first time a file needs it. Formatting is conform's (the oxfmt rule: oxfmt,
 -- or the project's Prettier), never jsonls'.
--- External tool: `brew install vscode-langservers-extracted` (also the CSS, HTML and ESLint servers).
 
-vim.lsp.config('jsonls', {
-  -- The catalog is large, so it's loaded when a server starts, not at startup. In place: the client already holds
-  -- this settings table, and a replacement would never reach the server.
-  before_init = function(_, config) config.settings.json.schemas = require('schemastore').json.schemas() end,
-  settings = { json = { validate = { enable = true } } },
-})
-
-vim.lsp.enable('jsonls')
-
-require('plugins.formatting').register({
-  json = 'oxfmt_rule',
-  jsonc = 'oxfmt_rule',
-  json5 = 'oxfmt_rule',
-})
+---@type config.Feature
+return {
+  name = 'JSON',
+  tools = {
+    -- vscode-langservers-extracted also has the CSS, HTML and ESLint servers.
+    { 'vscode-json-language-server', brew = 'vscode-langservers-extracted', lsp = { 'jsonls' } },
+  },
+  servers = {
+    jsonls = {
+      -- The catalog is large, so it's loaded when a server starts, not at startup. In place: the client already
+      -- holds this settings table, and a replacement would never reach the server.
+      before_init = function(_, config)
+        local json = config.settings.json --[[@as table]]
+        json.schemas = require('schemastore').json.schemas()
+      end,
+      settings = { json = { validate = { enable = true } } },
+    },
+  },
+  formatters = { json = 'oxfmt_rule', jsonc = 'oxfmt_rule', json5 = 'oxfmt_rule' },
+  parsers = { 'json', 'json5' },
+}

@@ -78,19 +78,6 @@ local old_tools = {
       { 'stylua', brew = 'stylua', version = true, formatters = { 'stylua' } },
     },
   },
-
-  ['plugins.lang.json'] = {
-    name = 'JSON',
-    tools = { { 'vscode-json-language-server', brew = 'vscode-langservers-extracted', lsp = { 'jsonls' } } },
-  },
-  ['plugins.lang.yaml'] = {
-    name = 'YAML',
-    tools = { { 'yaml-language-server', brew = 'yaml-language-server', lsp = { 'yamlls' } } },
-  },
-  ['plugins.lang.markdown'] = {
-    name = 'Markdown',
-    tools = { { 'markdown-oxide', brew = 'markdown-oxide', version = true, lsp = { 'markdown_oxide' } } },
-  },
 }
 
 -- The report's sections, in the Feature list's order: a Feature's from its Declaration (none when it declares no

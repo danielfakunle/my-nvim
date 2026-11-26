@@ -1,11 +1,50 @@
 local expect = MiniTest.expect
-local child = require('tests.helpers').new_config_neovim()
+local helpers = require('tests.helpers')
+local child = helpers.new_config_neovim()
+local clean = helpers.new_clean_neovim()
 
 before_each(function() child.setup() end)
 
-teardown(function() child.stop() end)
+teardown(function()
+  child.stop()
+  clean.stop()
+end)
 
 describe('markdown', function()
+  it('declares its server, formatters, parsers and tool, and does nothing when required', function()
+    clean.setup()
+    local declared = clean.lua([[
+      local markdown = require('plugins.lang.markdown')
+      return {
+        servers = vim.tbl_keys(markdown.servers),
+        formatters = markdown.formatters,
+        parsers = markdown.parsers,
+        tools = vim.tbl_map(function(tool) return tool[1] end, markdown.tools),
+        setup = type(markdown.setup),
+        enabled = vim.lsp.is_enabled('markdown_oxide'),
+        mdx = vim.filetype.match({ filename = 'a.mdx' }) or vim.NIL,
+        mdx_lang = vim.treesitter.language.get_lang('mdx'),
+        augroup = #vim.api.nvim_get_autocmds({ event = 'FileType', pattern = 'mdx' }),
+        loaded = vim.tbl_filter(
+          function(name) return package.loaded[name] ~= nil end,
+          { 'plugins.formatting', 'render-markdown', 'snacks' }
+        ),
+      }
+    ]])
+    expect.equality(declared, {
+      servers = { 'markdown_oxide' },
+      formatters = { markdown = 'oxfmt_rule', mdx = 'oxfmt_rule' },
+      parsers = { 'markdown', 'markdown_inline' },
+      tools = { 'markdown-oxide' },
+      setup = 'function',
+      enabled = false,
+      mdx = vim.NIL,
+      mdx_lang = 'mdx',
+      augroup = 0,
+      loaded = {},
+    })
+  end)
+
   it('enables markdown-oxide with dynamic file-watch registration', function()
     expect.equality(child.lua_get('vim.lsp.is_enabled("markdown_oxide")'), true)
     expect.equality(

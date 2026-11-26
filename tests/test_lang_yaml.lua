@@ -1,9 +1,14 @@
 local expect = MiniTest.expect
-local child = require('tests.helpers').new_config_neovim()
+local helpers = require('tests.helpers')
+local child = helpers.new_config_neovim()
+local clean = helpers.new_clean_neovim()
 
 before_each(function() child.setup() end)
 
-teardown(function() child.stop() end)
+teardown(function()
+  child.stop()
+  clean.stop()
+end)
 
 -- Whether ft is registered with the oxfmt rule.
 local function oxfmt_rule(ft)
@@ -43,6 +48,29 @@ local function schemas_sent(server)
 end
 
 describe('yaml', function()
+  it('declares its server, formatter, parser and tool, and does nothing when required', function()
+    clean.setup()
+    local declared = clean.lua([[
+      local yaml = require('plugins.lang.yaml')
+      return {
+        servers = vim.tbl_keys(yaml.servers),
+        formatters = yaml.formatters,
+        parsers = yaml.parsers,
+        tools = vim.tbl_map(function(tool) return tool[1] end, yaml.tools),
+        enabled = vim.lsp.is_enabled('yamlls'),
+        loaded = vim.tbl_filter(function(name) return package.loaded[name] ~= nil end, { 'plugins.formatting', 'schemastore' }),
+      }
+    ]])
+    expect.equality(declared, {
+      servers = { 'yamlls' },
+      formatters = { yaml = 'oxfmt_rule' },
+      parsers = { 'yaml' },
+      tools = { 'yaml-language-server' },
+      enabled = false,
+      loaded = {},
+    })
+  end)
+
   it('enables yamlls', function() expect.equality(child.lua_get('vim.lsp.is_enabled("yamlls")'), true) end)
 
   it("sends the server SchemaStore.nvim's catalog, not the server's own", function()

@@ -13,10 +13,6 @@ M.parsers = {
   'bash', 'fish', -- Shell
   'toml',
   'lua', 'luadoc', 'luap',
-
-  'json', 'json5',
-  'yaml',
-  'markdown', 'markdown_inline',
   -- stylua: ignore end
 }
 

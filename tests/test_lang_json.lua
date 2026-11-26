@@ -1,9 +1,14 @@
 local expect = MiniTest.expect
-local child = require('tests.helpers').new_config_neovim()
+local helpers = require('tests.helpers')
+local child = helpers.new_config_neovim()
+local clean = helpers.new_clean_neovim()
 
 before_each(function() child.setup() end)
 
-teardown(function() child.stop() end)
+teardown(function()
+  child.stop()
+  clean.stop()
+end)
 
 -- Whether ft is registered with the oxfmt rule.
 local function oxfmt_rule(ft)
@@ -43,6 +48,29 @@ local function schemas_sent(server)
 end
 
 describe('json', function()
+  it('declares its server, formatters, parsers and tool, and does nothing when required', function()
+    clean.setup()
+    local declared = clean.lua([[
+      local json = require('plugins.lang.json')
+      return {
+        servers = vim.tbl_keys(json.servers),
+        formatters = json.formatters,
+        parsers = json.parsers,
+        tools = vim.tbl_map(function(tool) return tool[1] end, json.tools),
+        enabled = vim.lsp.is_enabled('jsonls'),
+        loaded = vim.tbl_filter(function(name) return package.loaded[name] ~= nil end, { 'plugins.formatting', 'schemastore' }),
+      }
+    ]])
+    expect.equality(declared, {
+      servers = { 'jsonls' },
+      formatters = { json = 'oxfmt_rule', jsonc = 'oxfmt_rule', json5 = 'oxfmt_rule' },
+      parsers = { 'json', 'json5' },
+      tools = { 'vscode-json-language-server' },
+      enabled = false,
+      loaded = {},
+    })
+  end)
+
   it('enables jsonls', function() expect.equality(child.lua_get('vim.lsp.is_enabled("jsonls")'), true) end)
 
   it("sends the server SchemaStore.nvim's catalog, loaded at server start", function()
