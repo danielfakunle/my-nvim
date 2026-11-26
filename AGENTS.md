@@ -11,6 +11,7 @@ Personal Neovim config (Neovim 0.12, Lua) with a mini.test harness.
 ## Worktrees
 
 - Build work happens on a branch in its own worktree, never on `main` (the live editor).
+- `main`'s history is linear. To merge, rebase the branch onto `main` in its worktree, re-run `make check`, then fast-forward from the main checkout: `git merge --ff-only <branch>`.
 - Once that branch is merged into `main`, remove its worktree straight away, without being asked: `git worktree remove <path>`. Never pass `--force`; if the worktree has uncommitted or untracked changes, stop and ask.
 
 ## Commands
