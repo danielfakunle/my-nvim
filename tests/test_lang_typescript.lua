@@ -48,20 +48,6 @@ local function root_for(server, rel)
   )
 end
 
--- The formatting capabilities left after a server's on_init has run.
-local function formatting_after_init(server)
-  return child.lua(
-    [[
-    local client = { server_capabilities = { documentFormattingProvider = true, documentRangeFormattingProvider = true } }
-    vim.lsp.config[...].on_init(client, {})
-    return client.server_capabilities
-  ]],
-    { server }
-  )
-end
-
-local no_formatting = { documentFormattingProvider = false, documentRangeFormattingProvider = false }
-
 local inlay_hints = {
   parameterNames = { enabled = 'literals', suppressWhenArgumentMatchesName = true },
   parameterTypes = { enabled = true },
@@ -116,13 +102,6 @@ describe('TS/JS servers', function()
     expect.equality(child.lua_get('vim.lsp.config.vtsls.settings.typescript.inlayHints'), inlay_hints)
     expect.equality(child.lua_get('vim.lsp.config.vtsls.settings.javascript.inlayHints'), inlay_hints)
     expect.equality(child.lua_get('vim.lsp.config.vtsls.settings.vtsls.autoUseWorkspaceTsdk'), true)
-  end)
-
-  it('turns off LSP formatting on tsc, vtsls and eslint', function()
-    for _, server in ipairs({ 'tsc', 'vtsls', 'eslint' }) do
-      expect.equality({ server, formatting_after_init(server) }, { server, no_formatting })
-    end
-    expect.equality(child.lua_get('vim.lsp.config.eslint.settings.format'), false)
   end)
 end)
 

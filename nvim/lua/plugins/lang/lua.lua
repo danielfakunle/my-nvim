@@ -7,7 +7,6 @@
 require('lazydev').setup()
 
 vim.lsp.config('lua_ls', {
-  on_init = require('util.lsp').no_formatting,
   -- On top of lspconfig's codeLens and hint defaults.
   settings = {
     Lua = {

@@ -5,16 +5,6 @@ before_each(function() child.setup() end)
 
 teardown(function() child.stop() end)
 
--- Run the resolved on_init of lua_ls against a fake client offering formatting and return the capabilities it
--- leaves. No server is started.
-local function capabilities_after_init()
-  return child.lua([[
-    local client = { server_capabilities = { documentFormattingProvider = true, documentRangeFormattingProvider = true } }
-    vim.lsp.config.lua_ls.on_init(client, {})
-    return client.server_capabilities
-  ]])
-end
-
 -- The blink sources a buffer of filetype ft completes from, sorted (blink's order isn't meaningful: ranking comes
 -- from score_offset). FileType is ignored, so no server starts.
 local function enabled_sources(ft)
@@ -57,16 +47,6 @@ describe('lua', function()
           arrayIndex = 'Disable',
         },
       })
-    end
-  )
-
-  it(
-    'turns off LSP formatting',
-    function()
-      expect.equality(
-        capabilities_after_init(),
-        { documentFormattingProvider = false, documentRangeFormattingProvider = false }
-      )
     end
   )
 

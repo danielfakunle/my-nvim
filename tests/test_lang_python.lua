@@ -5,7 +5,7 @@ before_each(function() child.setup() end)
 
 teardown(function() child.stop() end)
 
--- Run the resolved on_init of `name` against a fake client offering hover and formatting, then return the
+-- Run the resolved on_init of `name` against a fake client offering hover and code actions, then return the
 -- capabilities it leaves. No server is started.
 local function capabilities_after_init(name)
   return child.lua(
@@ -13,8 +13,6 @@ local function capabilities_after_init(name)
       local client = {
         server_capabilities = {
           hoverProvider = true,
-          documentFormattingProvider = true,
-          documentRangeFormattingProvider = true,
           codeActionProvider = true,
         },
       }
@@ -45,15 +43,8 @@ describe('python', function()
   end)
 
   it(
-    'turns off hover and formatting on ruff, keeping its code actions',
-    function()
-      expect.equality(capabilities_after_init('ruff'), {
-        hoverProvider = false,
-        documentFormattingProvider = false,
-        documentRangeFormattingProvider = false,
-        codeActionProvider = true,
-      })
-    end
+    'turns off hover on ruff, keeping its code actions',
+    function() expect.equality(capabilities_after_init('ruff'), { hoverProvider = false, codeActionProvider = true }) end
   )
 
   it(

@@ -12,7 +12,6 @@
 -- External tools: `brew install typescript vtsls oxlint oxfmt vscode-langservers-extracted`. Prettier and eslint
 -- are project tools, used only when the project installs them.
 
-local no_formatting = require('util.lsp').no_formatting
 local ts_version = require('util.ts_version')
 
 -- LazyVim's inlay hints: parameter names for literals, parameter and property types, enum values.
@@ -33,7 +32,6 @@ vim.lsp.config('tsc', {
   root_dir = function(bufnr, on_dir)
     if not ts_version.legacy(bufnr) then tsc_root(bufnr, on_dir) end
   end,
-  on_init = no_formatting,
   settings = { ['js/ts'] = { inlayHints = inlay_hints } },
 })
 
@@ -41,7 +39,6 @@ vim.lsp.config('vtsls', {
   root_dir = function(bufnr, on_dir)
     if ts_version.legacy(bufnr) then vtsls_root(bufnr, on_dir) end
   end,
-  on_init = no_formatting,
   settings = {
     vtsls = { autoUseWorkspaceTsdk = true },
     typescript = { inlayHints = inlay_hints },
@@ -63,9 +60,7 @@ vim.lsp.config('oxlint', {
   settings = { fixKind = 'all' },
 })
 
--- As lspconfig ships it (attaches only where an ESLint config exists), minus formatting.
-vim.lsp.config('eslint', { on_init = no_formatting, settings = { format = false } })
-
+-- eslint as lspconfig ships it: it attaches only where an ESLint config exists.
 vim.lsp.enable({ 'tsc', 'vtsls', 'oxlint', 'eslint' })
 
 require('plugins.formatting').register({

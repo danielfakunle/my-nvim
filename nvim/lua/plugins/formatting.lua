@@ -1,7 +1,8 @@
 -- Formatting: conform formats on save (synchronously, under the vim.g/vim.b.autoformat switches), on <leader>cf and
 -- through gq. See "Formatter and linter per language". This module owns which formatters each filetype uses: every
 -- Language feature registers its filetypes through M.register(), either with fixed formatters or with the oxfmt rule.
--- Filetypes nobody registers use an attached LSP's formatting.
+-- Registered filetypes never use LSP formatting, so no server needs its formatting switched off; filetypes nobody
+-- registers use an attached LSP's formatting.
 
 local conform = require('conform')
 local toggle = require('snacks.toggle')
@@ -33,6 +34,8 @@ end
 conform.setup({
   -- Synchronous and not quiet: conform's defaults.
   default_format_opts = { timeout_ms = 3000, lsp_format = 'fallback' },
+  -- A missing formatter fails quietly (ADR-0002; :checkhealth config lists it). Formatter failures still notify.
+  notify_no_formatters = false,
   formatters_by_ft = {},
   formatters = {
     injected = { options = { ignore_errors = true } },
@@ -137,13 +140,14 @@ function M.oxfmt_rule_formatters() return { 'oxfmt', 'prettier' } end
 local registered = {}
 
 -- Set the formatters of each filetype (fixed conform formatter names, or 'oxfmt_rule'), replacing any earlier
--- registration. Language features call this; nothing else writes conform's formatters_by_ft.
+-- registration. Language features call this; nothing else writes conform's formatters_by_ft. LSP formatting never
+-- stands in on a registered filetype, not even when its formatter isn't installed.
 ---@param by_ft table<string, string[] | 'oxfmt_rule'>
 function M.register(by_ft)
   for ft, formatters in pairs(by_ft) do
     registered[ft] = formatters
     if type(formatters) == 'table' then
-      conform.formatters_by_ft[ft] = vim.deepcopy(formatters)
+      conform.formatters_by_ft[ft] = vim.list_extend({ lsp_format = 'never' }, formatters)
     else
       conform.formatters_by_ft[ft] = function(buf) return oxfmt_rule(buf, ft) end
     end

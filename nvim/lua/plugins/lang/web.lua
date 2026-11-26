@@ -1,14 +1,8 @@
--- CSS (css, scss, less), HTML and Tailwind CSS. cssls and html come as lspconfig ships them, minus formatting
--- (conform's oxfmt rule formats these filetypes). Colour swatches come from 0.12's vim.lsp.document_color,
+-- CSS (css, scss, less), HTML and Tailwind CSS. cssls and html come as lspconfig ships them (conform's oxfmt rule
+-- formats these filetypes). Colour swatches come from 0.12's vim.lsp.document_color,
 -- on by default with the background style, so there's no colorizer plugin: hex colours show only where a server
 -- provides colours (cssls, tailwind). See "Language server settings per language feature".
 -- External tools: `brew install vscode-langservers-extracted tailwindcss-language-server`.
-
-local no_formatting = require('util.lsp').no_formatting
-
-for _, server in ipairs({ 'cssls', 'html' }) do
-  vim.lsp.config(server, { init_options = { provideFormatter = false }, on_init = no_formatting })
-end
 
 -- lspconfig's root markers, without its `.git` fallback.
 local tailwind_markers = {

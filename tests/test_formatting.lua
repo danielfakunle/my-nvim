@@ -66,7 +66,29 @@ describe('registration', function()
   it('hands conform fixed formatters as they are', function()
     child.lua('require("plugins.formatting").register({ fmt_fixed = { "a", "b" } })')
     expect.equality(child.lua_get('require("plugins.formatting").registered().fmt_fixed'), { 'a', 'b' })
-    expect.equality(child.lua_get('require("conform").formatters_by_ft.fmt_fixed'), { 'a', 'b' })
+    -- Split into names and options: a mixed list/dict table can't cross RPC.
+    expect.equality(child.lua_get('{ unpack(require("conform").formatters_by_ft.fmt_fixed) }'), { 'a', 'b' })
+  end)
+
+  -- Servers keep their own formatting capabilities: this is what stops them formatting what conform owns.
+  it('never lets an LSP format a registered filetype', function()
+    local got = child.lua([[
+      local conform, formatting = require('conform'), require('plugins.formatting')
+      formatting.register({ fmt_fixed = { 'a' }, fmt_rule = 'oxfmt_rule' })
+      local buf, by_ft = vim.fn.bufadd(vim.fn.tempname()), {}
+      for ft in pairs(formatting.registered()) do
+        local entry = conform.formatters_by_ft[ft]
+        if type(entry) == 'function' then entry = entry(buf) end
+        by_ft[ft] = entry.lsp_format or 'unset'
+      end
+      return by_ft
+    ]])
+    local expected = {}
+    for ft in pairs(got) do
+      expected[ft] = 'never'
+    end
+    expect.equality(got.lua ~= nil and got.python ~= nil and got.typescript ~= nil, true)
+    expect.equality(got, expected)
   end)
 
   it("hands conform the oxfmt rule's choice for the buffer", function()
@@ -106,6 +128,59 @@ describe('format on save', function()
     child.api.nvim_buf_set_lines(0, 0, -1, false, { 'again' })
     child.cmd('write')
     expect.equality(child.fn.readfile(file), { 'again' })
+  end)
+end)
+
+-- ADR-0002: a missing external tool fails quietly. Not even an attached server that can format stands in.
+describe('a missing formatter', function()
+  it('leaves Python and Lua files unformatted, quietly', function()
+    for _, case in ipairs({ { 'py', 'x  =  1' }, { 'lua', 'local  x  =  1' } }) do
+      local ext, line = case[1], case[2]
+      child.setup()
+      child.lua([[
+        -- Neither tool is installed. (Not through PATH, which git needs.)
+        local conform = require('conform')
+        conform.formatters.ruff_format = { command = 'no-such-ruff' }
+        conform.formatters.stylua = { command = 'no-such-stylua' }
+        _G.notes = {}
+        vim.notify = function(msg, level) table.insert(_G.notes, { msg, level }) end
+      ]])
+      local file = child.fn.tempname() .. '.' .. ext
+      child.fn.writefile({ line }, file)
+      child.cmd('edit ' .. file)
+      child.lua([[
+        _G.requests = {}
+        local function server(dispatchers)
+          local closing = false
+          return {
+            request = function(method, _, callback)
+              table.insert(_G.requests, method)
+              local capabilities = { documentFormattingProvider = true, documentRangeFormattingProvider = true }
+              local result = method == 'initialize' and { capabilities = capabilities } or vim.NIL
+              if method == 'textDocument/formatting' then result = {} end
+              callback(nil, result)
+              return true, #_G.requests
+            end,
+            notify = function(method)
+              if method == 'exit' then dispatchers.on_exit(0, 15) end
+              return true
+            end,
+            is_closing = function() return closing end,
+            terminate = function() closing = true end,
+          }
+        end
+        vim.lsp.start({ name = 'fake', cmd = server, root_dir = vim.fn.getcwd() })
+        assert(vim.wait(1000, function() return #vim.lsp.get_clients({ bufnr = 0, name = 'fake' }) > 0 end))
+      ]])
+      child.type_keys(' cf')
+      child.cmd('write')
+      child.lua('vim.wait(50)')
+      local formatted = vim.tbl_contains(child.lua_get('_G.requests'), 'textDocument/formatting')
+      expect.equality(
+        { ext, formatted, child.fn.readfile(file), child.lua_get('_G.notes') },
+        { ext, false, { line }, {} }
+      )
+    end
   end)
 end)
 

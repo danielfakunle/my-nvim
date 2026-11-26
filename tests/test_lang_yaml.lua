@@ -5,24 +5,6 @@ before_each(function() child.setup() end)
 
 teardown(function() child.stop() end)
 
--- Run the resolved on_init of `server` against a fake client offering formatting, and return the capabilities
--- it leaves. No server is started.
-local function capabilities_after_init(server)
-  return child.lua(
-    [[
-    local client = { server_capabilities = { documentFormattingProvider = true, documentRangeFormattingProvider = true } }
-    local on_init = vim.lsp.config[...].on_init
-    for _, fn in ipairs(type(on_init) == 'table' and on_init or { on_init }) do
-      fn(client, {})
-    end
-    return client.server_capabilities
-  ]],
-    { server }
-  )
-end
-
-local no_formatting = { documentFormattingProvider = false, documentRangeFormattingProvider = false }
-
 -- Whether ft is registered with the oxfmt rule.
 local function oxfmt_rule(ft)
   return child.lua_get('require("plugins.formatting").registered()[...] == "oxfmt_rule"', { ft })
@@ -77,11 +59,6 @@ describe('yaml', function()
       expect.equality(child.lua_get('vim.lsp.config.yamlls.settings.redhat'), { telemetry = { enabled = false } })
     end
   )
-
-  it("turns off formatting, overriding lspconfig's on_init", function()
-    expect.equality(capabilities_after_init('yamlls'), no_formatting)
-    expect.equality(child.lua_get('vim.lsp.config.yamlls.settings.yaml.format'), { enable = false })
-  end)
 
   it('formats with the oxfmt/Prettier rule', function() expect.equality(oxfmt_rule('yaml'), true) end)
 end)

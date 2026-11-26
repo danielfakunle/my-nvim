@@ -5,24 +5,6 @@ before_each(function() child.setup() end)
 
 teardown(function() child.stop() end)
 
--- Run the resolved on_init of `server` against a fake client offering formatting, and return the capabilities
--- it leaves. No server is started.
-local function capabilities_after_init(server)
-  return child.lua(
-    [[
-    local client = { server_capabilities = { documentFormattingProvider = true, documentRangeFormattingProvider = true } }
-    local on_init = vim.lsp.config[...].on_init
-    for _, fn in ipairs(type(on_init) == 'table' and on_init or { on_init }) do
-      fn(client, {})
-    end
-    return client.server_capabilities
-  ]],
-    { server }
-  )
-end
-
-local no_formatting = { documentFormattingProvider = false, documentRangeFormattingProvider = false }
-
 -- Whether ft is registered with the oxfmt rule.
 local function oxfmt_rule(ft)
   return child.lua_get('require("plugins.formatting").registered()[...] == "oxfmt_rule"', { ft })
@@ -68,11 +50,6 @@ describe('json', function()
     expect.equality(count > 100, true)
     expect.equality(child.lua_get('vim.lsp.config.jsonls.settings.json'), { validate = { enable = true } })
     expect.equality(schemas_sent('jsonls'), { count, count })
-  end)
-
-  it('turns off LSP formatting', function()
-    expect.equality(capabilities_after_init('jsonls'), no_formatting)
-    expect.equality(child.lua_get('vim.lsp.config.jsonls.init_options.provideFormatter'), false)
   end)
 
   it('formats json, jsonc and json5 with the oxfmt/Prettier rule', function()

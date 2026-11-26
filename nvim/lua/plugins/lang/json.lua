@@ -7,8 +7,6 @@ vim.lsp.config('jsonls', {
   -- The catalog is large, so it's loaded when a server starts, not at startup. In place: the client already holds
   -- this settings table, and a replacement would never reach the server.
   before_init = function(_, config) config.settings.json.schemas = require('schemastore').json.schemas() end,
-  init_options = { provideFormatter = false },
-  on_init = require('util.lsp').no_formatting,
   settings = { json = { validate = { enable = true } } },
 })
 

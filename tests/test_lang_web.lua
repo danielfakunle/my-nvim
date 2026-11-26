@@ -36,37 +36,21 @@ local function tailwind_root(rel)
   )
 end
 
-local function capabilities_after_init(server)
-  return child.lua(
-    [[
-    local client = { server_capabilities = { documentFormattingProvider = true, documentRangeFormattingProvider = true } }
-    vim.lsp.config[...].on_init(client, {})
-    return client.server_capabilities
-  ]],
-    { server }
-  )
-end
-
-local no_formatting = { documentFormattingProvider = false, documentRangeFormattingProvider = false }
-
 describe('CSS and HTML', function()
   it('enables cssls and html', function()
     expect.equality(child.lua_get('vim.lsp.is_enabled("cssls")'), true)
     expect.equality(child.lua_get('vim.lsp.is_enabled("html")'), true)
   end)
 
-  it('turns off their formatting', function()
-    for _, server in ipairs({ 'cssls', 'html' }) do
-      expect.equality({ server, capabilities_after_init(server) }, { server, no_formatting })
-      local provide = child.lua_get('vim.lsp.config[...].init_options.provideFormatter', { server })
-      expect.equality({ server, provide }, { server, false })
+  it(
+    "keeps lspconfig's html init options",
+    function()
+      expect.equality(
+        child.lua_get('vim.lsp.config.html.init_options.embeddedLanguages'),
+        { css = true, javascript = true }
+      )
     end
-    -- html keeps lspconfig's other init options.
-    expect.equality(
-      child.lua_get('vim.lsp.config.html.init_options.embeddedLanguages'),
-      { css = true, javascript = true }
-    )
-  end)
+  )
 
   it('formats css, scss, less and html with the oxfmt/Prettier rule', function()
     for _, ft in ipairs({ 'css', 'scss', 'less', 'html' }) do
