@@ -300,6 +300,13 @@ describe('oxfmt rule', function()
   local prettier = { names = { 'prettier' }, lsp_format = 'never' }
   local skipped = { names = {}, lsp_format = 'never', quiet = true }
 
+  it(
+    'reports the formatters it can choose',
+    function()
+      expect.equality(child.lua_get('require("plugins.formatting").oxfmt_rule_formatters()'), { 'oxfmt', 'prettier' })
+    end
+  )
+
   it('formats with oxfmt by default', function()
     tree({ ['app/package.json'] = '{}' })
     expect.equality(formatters('app/src/a.ts'), oxfmt)

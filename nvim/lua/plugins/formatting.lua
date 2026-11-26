@@ -100,19 +100,32 @@ for _, ft in ipairs({
 ---@type table<string, true> Prettier roots already warned about.
 local warned = {}
 
+-- The conform entries the oxfmt rule chooses from: oxfmt, the project's Prettier, or nothing (a Prettier config
+-- without Prettier installed). oxfmt_rule_formatters() reports their formatters.
+---@type table<'oxfmt'|'prettier'|'none', conform.FiletypeFormatterInternal>
+local rule_choices = {
+  oxfmt = { 'oxfmt', lsp_format = 'never' },
+  prettier = { 'prettier', lsp_format = 'never' },
+  none = { lsp_format = 'never', quiet = true },
+}
+
+---@param choice 'oxfmt'|'prettier'|'none'
+---@return conform.FiletypeFormatterInternal
+local function choose(choice) return vim.deepcopy(rule_choices[choice]) end
+
 -- The oxfmt rule's conform entry for buf as filetype ft. Which config is nearer, and whether Prettier is installed,
 -- are Project detection's answers (a buffer with no file asks about the cwd).
 ---@param buf integer
 ---@param ft string
 ---@return conform.FiletypeFormatterInternal
 local function oxfmt_rule(buf, ft)
-  if not prettier_filetypes[ft] then return { 'oxfmt', lsp_format = 'never' } end
+  if not prettier_filetypes[ft] then return choose('oxfmt') end
   local project = require('util.project')
   local source = vim.api.nvim_buf_get_name(buf) ~= '' and buf or assert(vim.uv.cwd())
   local kind, root = project.formatter_config(source)
-  if kind ~= 'prettier' then return { 'oxfmt', lsp_format = 'never' } end
+  if kind ~= 'prettier' then return choose('oxfmt') end
   ---@cast root string
-  if project.project_tool(source, 'prettier') then return { 'prettier', lsp_format = 'never' } end
+  if project.project_tool(source, 'prettier') then return choose('prettier') end
 
   if not warned[root] then
     warned[root] = true
@@ -123,12 +136,19 @@ local function oxfmt_rule(buf, ft)
       vim.log.levels.WARN
     )
   end
-  return { lsp_format = 'never', quiet = true }
+  return choose('none')
 end
 
--- Every formatter the oxfmt rule can choose (for :checkhealth and its test).
+-- Every formatter the oxfmt rule can choose, sorted (for :checkhealth and its test).
 ---@return string[]
-function M.oxfmt_rule_formatters() return { 'oxfmt', 'prettier' } end
+function M.oxfmt_rule_formatters()
+  local names = {}
+  for _, choice in pairs(rule_choices) do
+    vim.list_extend(names, choice)
+  end
+  table.sort(names)
+  return names
+end
 
 -- Each filetype's formatters: fixed conform formatter names, or 'oxfmt_rule' to choose per buffer with the oxfmt
 -- rule.
