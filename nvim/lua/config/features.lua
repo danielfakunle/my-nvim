@@ -19,8 +19,8 @@ local M = {}
 ---@alias config.Feature { name?: string, tools?: config.health.Tool[], servers?: table<string, vim.lsp.Config>, formatters?: table<string, string[] | 'oxfmt_rule'>, parsers?: string[], clues?: table<string, string>, setup?: fun() }
 
 -- Order matters: snacks_core's Snacks.setup() before the modules using Snacks, completion (blink) before Lua's
--- blink source, and formatting (conform's setup() rebuilds its table) before the Language features register
--- formatters.
+-- blink source, formatting (conform's setup() rebuilds its table) before the Language features register
+-- formatters, and comments (ts-comments replaces vim.filetype.get_option) before markdown, which wraps it.
 M.modules = {
   'plugins.snacks_core',
   'plugins.editing',

@@ -77,14 +77,29 @@ describe('markdown', function()
   end)
 end)
 
--- gcc on a line of a new buffer of filetype ft, with treesitter on (plugins/treesitter.lua starts it).
-local function comment_line(ft)
+-- gcc on a line (default 'hello world') of a new buffer of filetype ft, with treesitter on (plugins/treesitter.lua
+-- starts it).
+local function comment_line(ft, line)
   child.cmd('enew')
   child.bo.filetype = ft
-  child.api.nvim_buf_set_lines(0, 0, -1, false, { 'hello world' })
+  child.api.nvim_buf_set_lines(0, 0, -1, false, { line or 'hello world' })
   expect.equality(child.lua_get('vim.treesitter.highlighter.active[vim.api.nvim_get_current_buf()] ~= nil'), true)
   child.type_keys('gcc')
   return child.api.nvim_get_current_line()
+end
+
+-- Each line in markdown, then mdx: a paragraph (its text is in the markdown_inline tree), then a thematic break and
+-- an indented code block (only in the markdown tree).
+local function expect_comments()
+  for _, case in ipairs({
+    { line = 'hello world', markdown = '<!-- hello world -->', mdx = '{/* hello world */}' },
+    { line = '---', markdown = '<!-- --- -->', mdx = '{/* --- */}' },
+    { line = '    code', markdown = '    <!-- code -->', mdx = '    {/* code */}' },
+  }) do
+    for _, ft in ipairs({ 'markdown', 'mdx' }) do
+      expect.equality({ ft, case.line, comment_line(ft, case.line) }, { ft, case.line, case[ft] })
+    end
+  end
 end
 
 describe('comments', function()
@@ -94,6 +109,33 @@ describe('comments', function()
     expect.equality(comment_line('markdown'), '<!-- hello world -->')
     expect.equality(comment_line('mdx'), '{/* hello world */}')
     expect.equality(comment_line('markdown'), '<!-- hello world -->')
+  end)
+
+  -- get_filetypes('markdown') lists the filetypes in pairs() order, which changes from run to run; gc keeps the last
+  -- one's commentstring. Pin the worst order for markdown: mdx last.
+  it("uses each filetype's own comments whatever order the shared filetypes come in", function()
+    child.lua([[
+      local get_filetypes = vim.treesitter.language.get_filetypes
+      vim.treesitter.language.get_filetypes = function(lang)
+        local filetypes = get_filetypes(lang)
+        if lang == 'markdown' then
+          table.sort(filetypes, function(a, b) return a ~= 'mdx' and (b == 'mdx' or a < b) end)
+        end
+        return filetypes
+      end
+    ]])
+    expect.equality(child.lua_get('vim.treesitter.language.get_filetypes("markdown")'), { 'markdown', 'pandoc', 'mdx' })
+    expect_comments()
+  end)
+
+  -- Without ts-comments, filetypes with no commentstring answer '' rather than nil, so gc never falls back to the
+  -- buffer's own and markdown would get mdx's on every line.
+  it("uses each filetype's own comments without ts-comments", function()
+    child.lua([[
+      vim.filetype.get_option = require('ts-comments.config')._get_option
+      require('plugins.lang.markdown').setup()
+    ]])
+    expect_comments()
   end)
 end)
 

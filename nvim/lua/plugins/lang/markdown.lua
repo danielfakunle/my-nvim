@@ -27,6 +27,23 @@ return {
       callback = function(ev) vim.bo[ev.buf].commentstring = '{/* %s */}' end,
     })
 
+    -- 0.12's gc asks every filetype of a treesitter language for its commentstring, in pairs() order, and keeps the
+    -- last answer that isn't '' (a nil counts). The markdown parser's filetypes are markdown, then pandoc and mdx in
+    -- either order, so a markdown buffer could get mdx's {/* */}. It didn't on text lines only because ts-comments
+    -- answers nil for markdown_inline, the tree they're in, and gc then falls back to the buffer's own commentstring.
+    -- A thematic break or an indented code block is only in the markdown tree. So in a buffer of one of the parser's
+    -- filetypes, each of them answers with the buffer's own. Wraps ts-comments' get_option: plugins.comments sets
+    -- up first.
+    local get_option = vim.filetype.get_option
+    ---@diagnostic disable-next-line: duplicate-set-field
+    vim.filetype.get_option = function(filetype, option)
+      local get_lang, own = vim.treesitter.language.get_lang, vim.bo.filetype
+      if option == 'commentstring' and get_lang(filetype) == 'markdown' and get_lang(own) == 'markdown' then
+        filetype = own
+      end
+      return get_option(filetype, option)
+    end
+
     -- LazyVim's look: no sign-column marks, no heading icons, code blocks only as wide as their code.
     local render_markdown = require('render-markdown')
     render_markdown.setup({
