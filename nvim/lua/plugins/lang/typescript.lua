@@ -20,19 +20,19 @@ local inlay_hints = {
 }
 
 ---@type table<string, vim.lsp.Config>
-local lspconfigs = {}
+local lspconfig_definitions = {}
 
--- lspconfig's own config for server, loaded from its lsp/<server>.lua on first use and kept: vim.lsp.config[server]
+-- lspconfig's own definition of server, loaded from its lsp/<server>.lua on first use and kept: vim.lsp.config[server]
 -- would have our wrappers below merged in. Everything taken from it must come from this one load, as tsc's root_dir
 -- caches the binary it picks per root (node_modules/.bin/tsc, tsc, tsgo, ...) for its cmd to start.
 ---@param server string
 ---@return vim.lsp.Config
-local function lspconfig(server)
-  if not lspconfigs[server] then
+local function lspconfig_definition(server)
+  if not lspconfig_definitions[server] then
     local file = assert(vim.api.nvim_get_runtime_file('lsp/' .. server .. '.lua', false)[1])
-    lspconfigs[server] = assert(loadfile(file))()
+    lspconfig_definitions[server] = assert(loadfile(file))()
   end
-  return lspconfigs[server]
+  return lspconfig_definitions[server]
 end
 
 -- A cmd that starts server as lspconfig's cmd does: with the binary its root_dir picked for the project.
@@ -40,7 +40,7 @@ end
 ---@return fun(dispatchers: vim.lsp.rpc.Dispatchers, config: vim.lsp.ClientConfig): vim.lsp.rpc.PublicClient
 local function lspconfig_cmd(server)
   return function(dispatchers, config)
-    local cmd = lspconfig(server).cmd
+    local cmd = lspconfig_definition(server).cmd
     assert(type(cmd) == 'function', server .. ": lspconfig's cmd is not a function")
     return cmd(dispatchers, config)
   end
@@ -54,7 +54,9 @@ end
 local function root_when(server, legacy)
   return function(bufnr, on_dir)
     if require('util.project').typescript_legacy(bufnr) == legacy then
-      assert(lspconfig(server).root_dir)(bufnr, on_dir)
+      local root_dir = lspconfig_definition(server).root_dir
+      assert(type(root_dir) == 'function', server .. ": lspconfig's root_dir is not a function")
+      root_dir(bufnr, on_dir)
     end
   end
 end

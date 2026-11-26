@@ -76,6 +76,7 @@ describe('TS/JS feature', function()
           tsc = type(typescript.servers.tsc.root_dir),
           vtsls = type(typescript.servers.vtsls.root_dir),
         },
+        tsc_cmd = type(typescript.servers.tsc.cmd),
         formatters = typescript.formatters,
         parsers = typescript.parsers,
         tools = vim.tbl_map(function(tool) return tool[1] end, typescript.tools),
@@ -89,6 +90,7 @@ describe('TS/JS feature', function()
     expect.equality(declared, {
       servers = { 'eslint', 'oxlint', 'tsc', 'vtsls' },
       root_dirs = { tsc = 'function', vtsls = 'function' },
+      tsc_cmd = 'function',
       formatters = {
         javascript = 'oxfmt_rule',
         javascriptreact = 'oxfmt_rule',
@@ -126,7 +128,7 @@ describe('TS/JS servers', function()
     local argv = child.lua(
       [[
       local file = ...
-      local config, argv = vim.lsp.config.tsc, nil
+      local config, argv = vim.deepcopy(vim.lsp.config.tsc), nil
       config.root_dir(vim.fn.bufadd(file), function(dir) config.root_dir = dir end)
       vim.lsp.rpc.start = function(cmd) argv = cmd end
       config.cmd({}, config)
