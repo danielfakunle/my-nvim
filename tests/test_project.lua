@@ -83,6 +83,14 @@ describe('project.typescript_major()', function()
     expect.equality(major('b/x.ts'), 6)
   end)
 
+  it('stops at the nearest package.json that declares typescript, even with a range that has no lower bound', function()
+    tree({
+      ['repo/package.json'] = package_json({ devDependencies = { typescript = '^5.8' } }),
+      ['repo/packages/web/package.json'] = package_json({ devDependencies = { typescript = 'latest' } }),
+    })
+    expect.equality(major('repo/packages/web/x.ts'), vim.NIL)
+  end)
+
   it('skips package.json files that do not declare typescript', function()
     tree({
       ['repo/package.json'] = package_json({ devDependencies = { typescript = '^5.8' } }),
@@ -434,6 +442,13 @@ describe('project.formatter_config()', function()
     expect.equality(formatter_config('repo/web/ui/a.ts'), { 'prettier', path('repo/web/ui') })
     tree({ ['pkg/.prettierrc'] = '{}', ['pkg/web/package.json'] = package_json({ prettier = 'shared-config' }) })
     expect.equality(formatter_config('pkg/web/a.ts'), { 'prettier', path('pkg/web') })
+  end)
+
+  it('counts any directory entry with a Prettier config name, even a dangling symlink, as conform does', function()
+    tree({ ['app/.oxfmtrc.json'] = '{}' })
+    vim.fn.mkdir(path('app/web'), 'p')
+    vim.uv.fs_symlink(path('missing/.prettierrc'), path('app/web/.prettierrc'))
+    expect.equality(formatter_config('app/web/a.ts'), { 'prettier', path('app/web') })
   end)
 
   it('is nil without either config', function() expect.equality(formatter_config('nothing/a.ts'), {}) end)

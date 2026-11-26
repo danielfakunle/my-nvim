@@ -75,14 +75,33 @@ local function dir_of(source)
   return vim.fs.dirname(vim.fs.normalize(vim.fs.abspath(name)))
 end
 
--- A JSON file's top-level object, or nil when it's missing, unreadable, not JSON or not an object.
+-- ask(dir) with the directory source stands for (see dir_of()), or nil for a buffer with no file.
+---@generic T
+---@param source? integer|string
+---@param ask fun(dir: string): T?
+---@return T?
+local function in_dir(source, ask)
+  local dir = dir_of(source)
+  if dir then return ask(dir) end
+end
+
+-- A file's text, or nil when it's missing or unreadable.
 ---@param file string
----@return table?
-function M.read_json(file)
+---@return string?
+local function read_file(file)
   local fd = io.open(file, 'r')
   if not fd then return nil end
   local text = fd:read('*a')
   fd:close()
+  return text
+end
+
+-- A JSON file's top-level object, or nil when it's missing, unreadable, not JSON or not an object.
+---@param file string
+---@return table?
+function M.read_json(file)
+  local text = read_file(file)
+  if not text then return nil end
   local ok, data = pcall(vim.json.decode, text)
   return ok and type(data) == 'table' and data or nil
 end
@@ -97,17 +116,17 @@ end
 ---@param stop string
 ---@return string?
 function M.nearest_config(source, markers, stop)
-  local dir = dir_of(source)
-  if not dir then return nil end
-  for _, marker in ipairs(markers) do
-    local names = type(marker) == 'table' and marker or { marker }
-    for parent in upward(dir, stop) do
-      for _, name in ipairs(names) do
-        local file = parent .. '/' .. name
-        if vim.uv.fs_stat(file) then return vim.fs.dirname(file) end
+  return in_dir(source, function(dir)
+    for _, marker in ipairs(markers) do
+      local names = type(marker) == 'table' and marker or { marker }
+      for parent in upward(dir, stop) do
+        for _, name in ipairs(names) do
+          local file = parent .. '/' .. name
+          if vim.uv.fs_stat(file) then return vim.fs.dirname(file) end
+        end
       end
     end
-  end
+  end)
 end
 
 -- The repo source is in: the directory holding the nearest .git (a directory, or a worktree's file), up to /.
@@ -142,13 +161,13 @@ local workspace_markers = { 'pnpm-workspace.yaml', 'turbo.json', 'nx.json' }
 ---@param source? integer|string
 ---@return string?
 function M.monorepo_root(source)
-  local dir = dir_of(source)
-  if not dir then return nil end
-  for parent in upward(dir, git_root(dir) or '/') do
-    if M.nearest_config(parent, workspace_markers, parent) then return parent end
-    local pkg = package_json(parent)
-    if pkg and type(pkg.workspaces) == 'table' then return parent end
-  end
+  return in_dir(source, function(dir)
+    for parent in upward(dir, git_root(dir) or '/') do
+      if M.nearest_config(parent, workspace_markers, parent) then return parent end
+      local pkg = package_json(parent)
+      if pkg and type(pkg.workspaces) == 'table' then return parent end
+    end
+  end)
 end
 
 -- Tailwind's config files: lspconfig's tailwindcss root markers, without its .git fallback.
@@ -195,11 +214,8 @@ end
 ---@return boolean
 local function mentions(file, word)
   if vim.fs.basename(file) == 'package.json' then return json_mentions(package_json(vim.fs.dirname(file)), word) end
-  local fd = io.open(file, 'r')
-  if not fd then return false end
-  local text = fd:read('*a')
-  fd:close()
-  return text:find(word, 1, true) ~= nil
+  local text = read_file(file)
+  return text ~= nil and text:find(word, 1, true) ~= nil
 end
 
 -- The root of the Tailwind project source is in (lspconfig's tailwindcss markers), searching up to /: the nearest
@@ -209,17 +225,17 @@ end
 ---@param source? integer|string
 ---@return string?
 function M.tailwind_root(source)
-  local dir = dir_of(source)
-  if not dir then return nil end
-  local markers = vim.list_extend({}, tailwind_configs)
-  for _, found in ipairs({
-    { nearest_file(dir, { 'package.json', 'package.json5' }), 'tailwindcss' },
-    { nearest_file(dir, { 'mix.lock', 'Gemfile.lock' }), 'tailwind' },
-  }) do
-    local file, word = found[1], found[2]
-    if file and mentions(file, word) then table.insert(markers, vim.fs.basename(file)) end
-  end
-  return M.nearest_config(dir, { markers }, '/')
+  return in_dir(source, function(dir)
+    local markers = vim.list_extend({}, tailwind_configs)
+    for _, found in ipairs({
+      { nearest_file(dir, { 'package.json', 'package.json5' }), 'tailwindcss' },
+      { nearest_file(dir, { 'mix.lock', 'Gemfile.lock' }), 'tailwind' },
+    }) do
+      local file, word = found[1], found[2]
+      if file and mentions(file, word) then table.insert(markers, vim.fs.basename(file)) end
+    end
+    return M.nearest_config(dir, { markers }, '/')
+  end)
 end
 
 local oxfmt_configs = { '.oxfmtrc.json', '.oxfmtrc.jsonc', 'oxfmt.config.ts', 'oxfmt.config.mts' }
@@ -235,7 +251,8 @@ local prettier_configs = {
 }
 
 -- The directory holding the nearest Prettier config, whatever its name, up to / (conform's prettier cwd: any directory
--- entry with a config's name, or a package.json with a "prettier" key).
+-- entry with a config's name, or a package.json with a "prettier" key). Not nearest_config(): conform counts a
+-- dangling symlink with a config's name (hence lstat), which fs_stat() would skip.
 ---@param dir string
 ---@return string?
 local function prettier_root(dir)
@@ -255,13 +272,13 @@ end
 ---@return 'oxfmt'|'prettier'|nil kind
 ---@return string? dir
 function M.formatter_config(source)
-  local dir = dir_of(source)
-  if not dir then return nil end
-  local prettier, oxfmt = prettier_root(dir), M.nearest_config(dir, oxfmt_configs, '/')
-  -- Both are dir or above it, so the longer path is the nearer one.
-  if prettier and not (oxfmt and #oxfmt >= #prettier) then return 'prettier', prettier end
-  if oxfmt then return 'oxfmt', oxfmt end
-  return nil
+  local found = in_dir(source, function(dir)
+    local prettier, oxfmt = prettier_root(dir), M.nearest_config(dir, oxfmt_configs, '/')
+    -- Both are dir or above it, so the longer path is the nearer one.
+    if prettier and not (oxfmt and #oxfmt >= #prettier) then return { 'prettier', prettier } end
+    if oxfmt then return { 'oxfmt', oxfmt } end
+  end)
+  if found then return found[1], found[2] end
 end
 
 -- The path of a project tool installed in the nearest node_modules/.bin that has it, searching up to /. Nil when
@@ -270,14 +287,14 @@ end
 ---@param name string The executable, e.g. 'prettier'.
 ---@return string?
 function M.project_tool(source, name)
-  local dir = dir_of(source)
-  if not dir then return nil end
-  return remember('project_tool:' .. name, dir, function()
-    for parent in upward(dir, '/') do
-      local bin = parent .. '/node_modules/.bin/' .. name
-      if vim.fn.executable(bin) == 1 then return bin end
-    end
-    return nil
+  return in_dir(source, function(dir)
+    return remember('project_tool:' .. name, dir, function()
+      for parent in upward(dir, '/') do
+        local bin = parent .. '/node_modules/.bin/' .. name
+        if vim.fn.executable(bin) == 1 then return bin end
+      end
+      return nil
+    end)
   end)
 end
 
@@ -292,31 +309,42 @@ local function range_major(spec)
   return ok and range and range.from.major or nil
 end
 
+-- The first answer read gives, asked of dir and then each directory above it, up to /. read returns nil to look
+-- further up, or false to stop there with no answer (nil).
 ---@param dir string
----@param stop string
+---@param read fun(parent: string): integer|false|nil
 ---@return integer?
-local function installed_major(dir, stop)
-  for parent in upward(dir, stop) do
-    local pkg = M.read_json(parent .. '/node_modules/typescript/package.json')
-    local version = pkg and type(pkg.version) == 'string' and vim.version.parse(pkg.version)
-    if version then return version.major end
+local function first_upward(dir, read)
+  for parent in upward(dir, '/') do
+    local answer = read(parent)
+    if answer ~= nil then return answer or nil end
   end
 end
 
+-- The major of the nearest installed node_modules/typescript.
 ---@param dir string
----@param stop string
 ---@return integer?
-local function declared_major(dir, stop)
-  for parent in upward(dir, stop) do
-    local pkg = M.read_json(parent .. '/package.json')
-    if pkg then
-      for _, field in ipairs({ 'devDependencies', 'dependencies', 'peerDependencies' }) do
-        local deps = pkg[field]
-        local spec = type(deps) == 'table' and deps.typescript
-        if spec then return range_major(spec) end
-      end
+local function installed_major(dir)
+  return first_upward(dir, function(parent)
+    local pkg = M.read_json(parent .. '/node_modules/typescript/package.json')
+    local version = pkg and type(pkg.version) == 'string' and vim.version.parse(pkg.version)
+    if version then return version.major end
+  end)
+end
+
+-- The lower bound of the nearest package.json typescript range: the nearest package.json declaring typescript
+-- answers, even with a range that has no lower bound.
+---@param dir string
+---@return integer?
+local function declared_major(dir)
+  return first_upward(dir, function(parent)
+    local pkg = M.read_json(parent .. '/package.json') or {}
+    for _, field in ipairs({ 'devDependencies', 'dependencies', 'peerDependencies' }) do
+      local deps = pkg[field]
+      local spec = type(deps) == 'table' and deps.typescript
+      if spec then return range_major(spec) or false end
     end
-  end
+  end)
 end
 
 -- The project's TypeScript major version: the nearest installed node_modules/typescript, else the lower bound of
@@ -324,9 +352,9 @@ end
 ---@param source? integer|string A buffer (0 or nil: the current one) or a directory.
 ---@return integer? major nil when unknown.
 function M.typescript_major(source)
-  local dir = dir_of(source)
-  if not dir then return nil end
-  return remember('typescript_major', dir, function() return installed_major(dir, '/') or declared_major(dir, '/') end)
+  return in_dir(source, function(dir)
+    return remember('typescript_major', dir, function() return installed_major(dir) or declared_major(dir) end)
+  end)
 end
 
 -- Whether the project is on a TypeScript older than 7 (unknown counts as new).
