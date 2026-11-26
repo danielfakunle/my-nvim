@@ -38,6 +38,27 @@ local function setup_fakes()
   ]])
 end
 
+-- Who declares each entry of a Declaration field, across the Feature list: { [entry] = { owner, ... } }. A list
+-- field's entries are its items, each owner a module name; a map field's are its keys, each owner { module, value }.
+local function owners(field)
+  return child.lua(
+    [[
+    local owners = {}
+    for _, entry in ipairs(require('config.features').list()) do
+      local declared = entry.feature[...] or {}
+      for key, value in pairs(declared) do
+        local owner = { entry.module, value }
+        if vim.islist(declared) then key, owner = value, entry.module end
+        owners[key] = owners[key] or {}
+        table.insert(owners[key], owner)
+      end
+    end
+    return owners
+  ]],
+    { field }
+  )
+end
+
 describe('feature list', function()
   it(
     'installs every declared parser, and applies each Declaration before its setup',
@@ -85,44 +106,27 @@ describe('feature list', function()
   -- buffer-local maps), <leader>s and <leader>b and <leader>f with snacks_core (its pickers), <leader>u with ui (its
   -- toggles), <leader>q with sessions. Core keymaps (config/keymaps.lua) aren't a Feature, so ui, which owns
   -- mini.clue, labels their own prefixes (<leader><Tab>, <leader>x).
-  it('has each clue group label declared by the one Feature that owns its prefix', function()
-    local owners = child.lua([[
-      local owners = {}
-      for _, entry in ipairs(require('config.features').list()) do
-        for keys, label in pairs(entry.feature.clues or {}) do
-          owners[keys] = owners[keys] or {}
-          table.insert(owners[keys], { entry.module, label })
-        end
-      end
-      return owners
-    ]])
-    expect.equality(owners, {
-      ['<Leader><Tab>'] = { { 'plugins.ui', 'tabs' } },
-      ['<Leader>a'] = { { 'plugins.sidekick', 'ai' } },
-      ['<Leader>b'] = { { 'plugins.snacks_core', 'buffer' } },
-      ['<Leader>c'] = { { 'plugins.lsp', 'code' } },
-      ['<Leader>f'] = { { 'plugins.snacks_core', 'file/find' } },
-      ['<Leader>g'] = { { 'plugins.git', 'git' } },
-      ['<Leader>gh'] = { { 'plugins.git', 'hunks' } },
-      ['<Leader>q'] = { { 'plugins.sessions', 'quit/session' } },
-      ['<Leader>s'] = { { 'plugins.snacks_core', 'search' } },
-      ['<Leader>u'] = { { 'plugins.ui', 'ui' } },
-      ['<Leader>x'] = { { 'plugins.ui', 'diagnostics/quickfix' } },
-      gs = { { 'plugins.editing', 'surround' } },
-    })
-  end)
+  it(
+    'has each clue group label declared by the one Feature that owns its prefix',
+    function()
+      expect.equality(owners('clues'), {
+        ['<Leader><Tab>'] = { { 'plugins.ui', 'tabs' } },
+        ['<Leader>a'] = { { 'plugins.sidekick', 'ai' } },
+        ['<Leader>b'] = { { 'plugins.snacks_core', 'buffer' } },
+        ['<Leader>c'] = { { 'plugins.lsp', 'code' } },
+        ['<Leader>f'] = { { 'plugins.snacks_core', 'file/find' } },
+        ['<Leader>g'] = { { 'plugins.git', 'git' } },
+        ['<Leader>gh'] = { { 'plugins.git', 'hunks' } },
+        ['<Leader>q'] = { { 'plugins.sessions', 'quit/session' } },
+        ['<Leader>s'] = { { 'plugins.snacks_core', 'search' } },
+        ['<Leader>u'] = { { 'plugins.ui', 'ui' } },
+        ['<Leader>x'] = { { 'plugins.ui', 'diagnostics/quickfix' } },
+        gs = { { 'plugins.editing', 'surround' } },
+      })
+    end
+  )
 
   it('has each parser declared by the one Feature that owns it, treesitter only those no language owns', function()
-    local owners = child.lua([[
-      local owners = {}
-      for _, entry in ipairs(require('config.features').list()) do
-        for _, lang in ipairs(entry.feature.parsers or {}) do
-          owners[lang] = owners[lang] or {}
-          table.insert(owners[lang], entry.module)
-        end
-      end
-      return owners
-    ]])
     local function own(module, langs, into)
       for _, lang in ipairs(langs) do
         into[lang] = { module }
@@ -153,7 +157,7 @@ describe('feature list', function()
     own('plugins.lang.markdown', { 'markdown', 'markdown_inline' }, expected)
     own('plugins.lang.lua', { 'lua', 'luadoc', 'luap' }, expected)
     expect.equality(vim.tbl_count(expected), 29)
-    expect.equality(owners, expected)
+    expect.equality(owners('parsers'), expected)
   end)
 
   it('requires every Feature without running it or loading a plugin', function()
