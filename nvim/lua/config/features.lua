@@ -67,9 +67,6 @@ M.old_style = {
   ['plugins.lang.json'] = true,
   ['plugins.lang.yaml'] = true,
   ['plugins.lang.markdown'] = true,
-
-  ['plugins.lang.typescript'] = true,
-  ['plugins.lang.web'] = true,
 }
 
 -- Every module in order, with its Feature (nil for an old-style module, which isn't required). Requiring a Feature

@@ -54,6 +54,7 @@ local function has_organize_imports(buf)
   local found = false
   for _, client in ipairs(vim.lsp.get_clients({ bufnr = buf })) do
     client:_provider_foreach('textDocument/codeAction', function(cap)
+      ---@cast cap boolean | lsp.CodeActionOptions
       for _, kind in ipairs(type(cap) == 'table' and cap.codeActionKinds or {}) do
         if kind:find('^source%.organizeImports') then found = true end
       end

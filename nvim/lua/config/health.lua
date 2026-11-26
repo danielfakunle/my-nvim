@@ -91,25 +91,6 @@ local old_tools = {
     name = 'Markdown',
     tools = { { 'markdown-oxide', brew = 'markdown-oxide', version = true, lsp = { 'markdown_oxide' } } },
   },
-
-  ['plugins.lang.typescript'] = {
-    name = 'TypeScript/JavaScript',
-    tools = {
-      { 'tsc', brew = 'typescript', version = true, lsp = { 'tsc' }, note = 'TypeScript 7 language server' },
-      { 'vtsls', brew = 'vtsls', version = true, lsp = { 'vtsls' }, note = 'projects on TypeScript < 7' },
-      { 'oxlint', brew = 'oxlint', version = true, lsp = { 'oxlint' } },
-      { 'vscode-eslint-language-server', brew = 'vscode-langservers-extracted', lsp = { 'eslint' } },
-      { 'eslint', project = true, note = "the ESLint server uses the project's eslint" },
-    },
-  },
-  ['plugins.lang.web'] = {
-    name = 'CSS, HTML and Tailwind',
-    tools = {
-      { 'vscode-css-language-server', brew = 'vscode-langservers-extracted', lsp = { 'cssls' } },
-      { 'vscode-html-language-server', brew = 'vscode-langservers-extracted', lsp = { 'html' } },
-      { 'tailwindcss-language-server', brew = 'tailwindcss-language-server', lsp = { 'tailwindcss' } },
-    },
-  },
 }
 
 -- The report's sections, in the Feature list's order: a Feature's from its Declaration (none when it declares no

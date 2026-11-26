@@ -1,5 +1,7 @@
 local expect = MiniTest.expect
-local child = require('tests.helpers').new_config_neovim()
+local helpers = require('tests.helpers')
+local child = helpers.new_config_neovim()
+local clean = helpers.new_clean_neovim()
 
 -- Projects in a fresh temp dir, built per test from { [relative path] = lines }.
 local tmp
@@ -21,7 +23,10 @@ end)
 
 after_each(function() vim.fn.delete(tmp, 'rf') end)
 
-teardown(function() child.stop() end)
+teardown(function()
+  child.stop()
+  clean.stop()
+end)
 
 -- The root tailwindcss's root_dir picks for a buffer named rel (added, never loaded: no filetype, no LSP), or nil
 -- when it declines to attach.
@@ -35,6 +40,37 @@ local function tailwind_root(rel)
     { path(rel) }
   )
 end
+
+describe('Web feature', function()
+  it('declares its servers, formatters, parsers and tools, and does nothing when required', function()
+    -- A clean child has no lspconfig on the runtimepath: reading the Declaration mustn't need it.
+    clean.setup()
+    local declared = clean.lua([[
+      local web = require('plugins.lang.web')
+      local servers = vim.tbl_keys(web.servers)
+      table.sort(servers)
+      return {
+        servers = servers,
+        formatters = web.formatters,
+        parsers = web.parsers,
+        tools = vim.tbl_map(function(tool) return tool[1] end, web.tools),
+        enabled = vim.iter(servers):any(vim.lsp.is_enabled),
+        loaded = vim.tbl_filter(
+          function(name) return package.loaded[name] ~= nil end,
+          { 'plugins.formatting', 'lspconfig', 'lspconfig.util' }
+        ),
+      }
+    ]])
+    expect.equality(declared, {
+      servers = { 'cssls', 'html', 'tailwindcss' },
+      formatters = { css = 'oxfmt_rule', scss = 'oxfmt_rule', less = 'oxfmt_rule', html = 'oxfmt_rule' },
+      parsers = { 'css', 'html', 'scss' },
+      tools = { 'vscode-css-language-server', 'vscode-html-language-server', 'tailwindcss-language-server' },
+      enabled = false,
+      loaded = {},
+    })
+  end)
+end)
 
 describe('CSS and HTML', function()
   it('enables cssls and html', function()

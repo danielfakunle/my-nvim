@@ -1,5 +1,7 @@
 local expect = MiniTest.expect
-local child = require('tests.helpers').new_config_neovim()
+local helpers = require('tests.helpers')
+local child = helpers.new_config_neovim()
+local clean = helpers.new_clean_neovim()
 
 -- Projects in a fresh temp dir, built per test from { [relative path] = lines }.
 local tmp
@@ -32,7 +34,10 @@ end)
 
 after_each(function() vim.fn.delete(tmp, 'rf') end)
 
-teardown(function() child.stop() end)
+teardown(function()
+  child.stop()
+  clean.stop()
+end)
 
 -- The root a server's root_dir picks for a buffer named rel (added, never loaded: no filetype, no LSP), or nil
 -- when it declines to attach.
@@ -56,6 +61,47 @@ local inlay_hints = {
   functionLikeReturnTypes = { enabled = false },
   enumMemberValues = { enabled = true },
 }
+
+describe('TS/JS feature', function()
+  it('declares its servers, formatters, parsers and tools, and does nothing when required', function()
+    -- A clean child has no lspconfig on the runtimepath: reading the Declaration mustn't need it.
+    clean.setup()
+    local declared = clean.lua([[
+      local typescript = require('plugins.lang.typescript')
+      local servers = vim.tbl_keys(typescript.servers)
+      table.sort(servers)
+      return {
+        servers = servers,
+        root_dirs = {
+          tsc = type(typescript.servers.tsc.root_dir),
+          vtsls = type(typescript.servers.vtsls.root_dir),
+        },
+        formatters = typescript.formatters,
+        parsers = typescript.parsers,
+        tools = vim.tbl_map(function(tool) return tool[1] end, typescript.tools),
+        enabled = vim.iter(servers):any(vim.lsp.is_enabled),
+        loaded = vim.tbl_filter(
+          function(name) return package.loaded[name] ~= nil end,
+          { 'plugins.formatting', 'util.ts_version', 'lspconfig' }
+        ),
+      }
+    ]])
+    expect.equality(declared, {
+      servers = { 'eslint', 'oxlint', 'tsc', 'vtsls' },
+      root_dirs = { tsc = 'function', vtsls = 'function' },
+      formatters = {
+        javascript = 'oxfmt_rule',
+        javascriptreact = 'oxfmt_rule',
+        typescript = 'oxfmt_rule',
+        typescriptreact = 'oxfmt_rule',
+      },
+      parsers = { 'javascript', 'jsdoc', 'tsx', 'typescript' },
+      tools = { 'tsc', 'vtsls', 'oxlint', 'vscode-eslint-language-server', 'eslint' },
+      enabled = false,
+      loaded = {},
+    })
+  end)
+end)
 
 describe('TS/JS servers', function()
   it('enables tsc, vtsls, oxlint and eslint, not the oxfmt server', function()
@@ -151,7 +197,7 @@ describe('TS/JS formatting', function()
   end)
 end)
 
-describe('TS/JS filetypes and parsers', function()
+describe('TS/JS filetypes', function()
   it('detects every JS/TS extension', function()
     for ext, ft in pairs({
       js = 'javascript',
@@ -164,13 +210,6 @@ describe('TS/JS filetypes and parsers', function()
       tsx = 'typescriptreact',
     }) do
       expect.equality({ ext, child.lua_get('vim.filetype.match({ filename = ... })', { 'a.' .. ext }) }, { ext, ft })
-    end
-  end)
-
-  it('lists the JS/TS treesitter parsers', function()
-    local parsers = child.lua_get('require("plugins.treesitter").parsers')
-    for _, lang in ipairs({ 'javascript', 'typescript', 'tsx', 'jsdoc' }) do
-      expect.equality({ lang, vim.tbl_contains(parsers, lang) }, { lang, true })
     end
   end)
 end)

@@ -17,9 +17,6 @@ M.parsers = {
   'json', 'json5',
   'yaml',
   'markdown', 'markdown_inline',
-
-  'javascript', 'jsdoc', 'tsx', 'typescript',
-  'css', 'html', 'scss', -- Web
   -- stylua: ignore end
 }
 
