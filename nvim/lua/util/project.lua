@@ -2,7 +2,8 @@
 -- the LSP → git → cwd answer pickers and terminals use.
 --
 -- Every upward search names its stopping point: the oxlint root prefers the git repo's top-level config, the
--- monorepo search stops at the git root, and the formatter-config, project-tool and TypeScript searches walk up to /.
+-- monorepo search stops at the git root, and the Tailwind, formatter-config, project-tool and TypeScript searches walk
+-- up to /.
 -- Only package.json and node_modules reads are remembered (see remember()), until a package.json is written or Neovim
 -- regains focus (back from an install in another terminal). Config-file lookups are never cached.
 
@@ -148,6 +149,77 @@ function M.monorepo_root(source)
     local pkg = package_json(parent)
     if pkg and type(pkg.workspaces) == 'table' then return parent end
   end
+end
+
+-- Tailwind's config files: lspconfig's tailwindcss root markers, without its .git fallback.
+-- stylua: ignore
+local tailwind_configs = {
+  'tailwind.config.js', 'tailwind.config.cjs', 'tailwind.config.mjs', 'tailwind.config.ts',
+  'postcss.config.js', 'postcss.config.cjs', 'postcss.config.mjs', 'postcss.config.ts',
+  'theme/static_src/tailwind.config.js', 'theme/static_src/tailwind.config.cjs',
+  'theme/static_src/tailwind.config.mjs', 'theme/static_src/tailwind.config.ts',
+  'theme/static_src/postcss.config.js',
+}
+
+-- The nearest file named one of names (a directory's names in their order), from dir up to /.
+---@param dir string
+---@param names string[]
+---@return string?
+local function nearest_file(dir, names)
+  for parent in upward(dir, '/') do
+    for _, name in ipairs(names) do
+      local file = parent .. '/' .. name
+      local stat = vim.uv.fs_stat(file)
+      if stat and stat.type == 'file' then return file end
+    end
+  end
+end
+
+-- Whether a decoded JSON value has word in a key or a string, at any depth.
+---@param value unknown
+---@param word string
+---@return boolean
+local function json_mentions(value, word)
+  if type(value) == 'string' then return value:find(word, 1, true) ~= nil end
+  if type(value) ~= 'table' then return false end
+  for key, item in pairs(value) do
+    if json_mentions(key, word) or json_mentions(item, word) then return true end
+  end
+  return false
+end
+
+-- Whether file has word anywhere, as lspconfig's root_markers_with_field() checks: a package.json read as JSON (and
+-- remembered), any other file as text (never cached).
+---@param file string
+---@param word string
+---@return boolean
+local function mentions(file, word)
+  if vim.fs.basename(file) == 'package.json' then return json_mentions(package_json(vim.fs.dirname(file)), word) end
+  local fd = io.open(file, 'r')
+  if not fd then return false end
+  local text = fd:read('*a')
+  fd:close()
+  return text:find(word, 1, true) ~= nil
+end
+
+-- The root of the Tailwind project source is in (lspconfig's tailwindcss markers), searching up to /: the nearest
+-- directory with a Tailwind or PostCSS config, or the nearest package.json (or package.json5) if it mentions
+-- tailwindcss, or the nearest mix.lock or Gemfile.lock if it mentions tailwind. A config under theme/static_src gives
+-- that directory. Nil without one (Tailwind v4 needs no config file).
+---@param source? integer|string
+---@return string?
+function M.tailwind_root(source)
+  local dir = dir_of(source)
+  if not dir then return nil end
+  local markers = vim.list_extend({}, tailwind_configs)
+  for _, found in ipairs({
+    { nearest_file(dir, { 'package.json', 'package.json5' }), 'tailwindcss' },
+    { nearest_file(dir, { 'mix.lock', 'Gemfile.lock' }), 'tailwind' },
+  }) do
+    local file, word = found[1], found[2]
+    if file and mentions(file, word) then table.insert(markers, vim.fs.basename(file)) end
+  end
+  return M.nearest_config(dir, { markers }, '/')
 end
 
 local oxfmt_configs = { '.oxfmtrc.json', '.oxfmtrc.jsonc', 'oxfmt.config.ts', 'oxfmt.config.mts' }

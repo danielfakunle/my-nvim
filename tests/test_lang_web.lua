@@ -125,36 +125,18 @@ describe('tailwindcss', function()
     )
   end)
 
-  it('roots at a Tailwind or PostCSS config', function()
-    tree({ ['app/tailwind.config.ts'] = 'export default {}' })
-    expect.equality(tailwind_root('app/src/index.html'), path('app'))
-    tree({ ['site/postcss.config.mjs'] = 'export default {}' })
-    expect.equality(tailwind_root('site/a.css'), path('site'))
-  end)
-
-  it('roots at the nearest package.json that lists Tailwind', function()
-    tree({ ['app/package.json'] = vim.json.encode({ devDependencies = { ['@tailwindcss/vite'] = '^4' } }) })
-    expect.equality(tailwind_root('app/src/App.tsx'), path('app'))
-  end)
-
-  -- Which directories count as a monorepo root (markers, "workspaces", the git stop) is Project detection's
-  -- (tests/test_project.lua). This checks only that root_dir falls back to it.
-  it("falls back to the monorepo root for a package that doesn't list Tailwind", function()
-    tree({ ['repo/pnpm-workspace.yaml'] = 'packages: []', ['repo/packages/ui/package.json'] = '{}' })
-    expect.equality(tailwind_root('repo/packages/ui/a.tsx'), path('repo'))
-  end)
-
-  it('prefers a Tailwind package to the monorepo root', function()
+  -- Which directory is a Tailwind project's root, and which is a monorepo's, are Project detection's
+  -- (tests/test_project.lua). This checks only that root_dir takes the first, else the second, else doesn't start.
+  it("roots at the Tailwind root, else the monorepo root, and never starts in a repo that's neither", function()
     tree({
       ['repo/pnpm-workspace.yaml'] = 'packages: []',
       ['repo/packages/web/package.json'] = vim.json.encode({ dependencies = { tailwindcss = '^4' } }),
+      ['repo/packages/ui/package.json'] = '{}',
+      ['lone/.git/HEAD'] = 'ref: refs/heads/main',
+      ['lone/package.json'] = '{}',
     })
     expect.equality(tailwind_root('repo/packages/web/a.tsx'), path('repo/packages/web'))
-  end)
-
-  it('never starts in a repo that is neither Tailwind nor a JS monorepo', function()
-    tree({ ['repo/.git/HEAD'] = 'ref: refs/heads/main', ['repo/package.json'] = '{}' })
-    expect.equality(tailwind_root('repo/index.html'), vim.NIL)
-    expect.equality(tailwind_root('nothing/a.css'), vim.NIL)
+    expect.equality(tailwind_root('repo/packages/ui/a.tsx'), path('repo'))
+    expect.equality(tailwind_root('lone/index.html'), vim.NIL)
   end)
 end)

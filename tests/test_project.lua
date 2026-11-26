@@ -298,6 +298,73 @@ describe('project.monorepo_root()', function()
   end)
 end)
 
+describe('project.tailwind_root()', function()
+  it('is the directory of a Tailwind or PostCSS config', function()
+    for _, config in ipairs({ 'tailwind.config.js', 'tailwind.config.ts', 'postcss.config.cjs', 'postcss.config.mjs' }) do
+      local dir = 'app_' .. vim.uv.hrtime()
+      tree({ [dir .. '/' .. config] = 'export default {}' })
+      expect.equality({ config, ask('tailwind_root', dir .. '/src/index.html') }, { config, path(dir) })
+    end
+    tree({ ['site/theme/static_src/tailwind.config.js'] = '' })
+    expect.equality(ask('tailwind_root', 'site/templates/base.html'), path('site/theme/static_src'))
+  end)
+
+  it('counts the nearest package.json when it mentions tailwindcss anywhere', function()
+    tree({
+      ['vite/package.json'] = package_json({ devDependencies = { ['@tailwindcss/vite'] = '^4' } }),
+      ['cli/package.json'] = package_json({ scripts = { css = 'tailwindcss -i in.css -o out.css' } }),
+      ['json5/package.json5'] = "{ dependencies: { tailwindcss: '^4' } }",
+      ['plain/package.json'] = package_json({ dependencies = { react = '^19' } }),
+    })
+    expect.equality(ask('tailwind_root', 'vite/src/App.tsx'), path('vite'))
+    expect.equality(ask('tailwind_root', 'cli/a.css'), path('cli'))
+    expect.equality(ask('tailwind_root', 'json5/a.css'), path('json5'))
+    expect.equality(ask('tailwind_root', 'plain/a.css'), vim.NIL)
+  end)
+
+  it('looks at no package.json above the nearest one', function()
+    tree({
+      ['repo/package.json'] = package_json({ devDependencies = { tailwindcss = '^4' } }),
+      ['repo/packages/ui/package.json'] = '{}',
+    })
+    expect.equality(ask('tailwind_root', 'repo/packages/ui/a.tsx'), vim.NIL)
+    expect.equality(ask('tailwind_root', 'repo/src/a.tsx'), path('repo'))
+  end)
+
+  it('counts the nearest mix.lock or Gemfile.lock when it mentions tailwind', function()
+    tree({
+      ['phoenix/mix.lock'] = '  "tailwind": {:hex, :tailwind, "0.2.4"},',
+      ['rails/Gemfile.lock'] = '    tailwindcss-rails (4.2.0)',
+      ['plain/Gemfile.lock'] = '    rails (8.0.0)',
+      ['nested/Gemfile.lock'] = '    tailwindcss-rails (4.2.0)',
+      ['nested/engine/Gemfile.lock'] = '    rails (8.0.0)',
+    })
+    expect.equality(ask('tailwind_root', 'phoenix/assets/app.css'), path('phoenix'))
+    expect.equality(ask('tailwind_root', 'rails/app/views/a.html'), path('rails'))
+    expect.equality(ask('tailwind_root', 'plain/a.html'), vim.NIL)
+    expect.equality(ask('tailwind_root', 'nested/engine/a.html'), vim.NIL)
+  end)
+
+  it('takes the nearest directory with any of them, searching up to /', function()
+    tree({
+      ['tailwind.config.js'] = '',
+      ['repo/packages/web/package.json'] = package_json({ dependencies = { tailwindcss = '^4' } }),
+    })
+    expect.equality(ask('tailwind_root', 'repo/packages/web/a.tsx'), path('repo/packages/web'))
+    expect.equality(ask('tailwind_root', 'repo/packages/api/a.tsx'), tmp)
+  end)
+
+  it(
+    'is nil for a buffer with no file',
+    function()
+      expect.equality(
+        child.lua_get('require("util.project").tailwind_root(vim.api.nvim_create_buf(false, true))'),
+        vim.NIL
+      )
+    end
+  )
+end)
+
 -- formatter_config()'s two answers, as a list (a nil first answer would drop the second over RPC).
 local function formatter_config(rel)
   return child.lua('return { require("util.project").formatter_config(vim.fn.bufadd(...)) }', { path(rel) })
