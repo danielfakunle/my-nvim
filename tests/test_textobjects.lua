@@ -1,13 +1,10 @@
 local expect = MiniTest.expect
-local child = require('tests.helpers').new_config_neovim()
+local helpers = require('tests.helpers')
+local child = helpers.new_config_neovim()
 
 before_each(function() child.setup() end)
 
 teardown(function() child.stop() end)
-
-local function desc(mode, lhs)
-  return child.lua('local lhs, mode = ...; return vim.fn.maparg(lhs, mode, false, true).desc', { lhs, mode })
-end
 
 -- Two bash functions: bash has a `textobjects` query, and (unlike lua or python) no language server starts.
 local script = { 'foo() {', '  echo "$1"', '}', '', 'bar() {', '  echo 2', '}' }
@@ -41,8 +38,8 @@ describe('mini.ai', function()
   end)
 
   it('leaves 0.12 an and in to node selection', function()
-    expect.equality(desc('x', 'an'), 'Select parent (outer) node')
-    expect.equality(desc('x', 'in'), 'Select child (inner) node')
+    expect.equality(helpers.desc(child, 'x', 'an'), 'Select parent (outer) node')
+    expect.equality(helpers.desc(child, 'x', 'in'), 'Select child (inner) node')
     expect.equality(child.fn.maparg('al', 'x'), '')
     expect.equality(child.fn.maparg('il', 'x'), '')
   end)
@@ -78,7 +75,7 @@ describe('treesitter moves', function()
       { '[A', 'Prev Parameter End' },
     }) do
       for _, mode in ipairs({ 'n', 'x', 'o' }) do
-        expect.equality({ mode, m[1], desc(mode, m[1]) }, { mode, m[1], m[2] })
+        expect.equality({ mode, m[1], helpers.desc(child, mode, m[1]) }, { mode, m[1], m[2] })
       end
     end
   end)
@@ -89,8 +86,8 @@ describe('treesitter moves', function()
       expect.equality({ lhs, child.fn.maparg(lhs, 'n') }, { lhs, '' })
     end
     -- 0.12's argument-list ]a and [a stay.
-    expect.equality(desc('n', ']a'), ':next')
-    expect.equality(desc('n', '[a'), ':previous')
+    expect.equality(helpers.desc(child, 'n', ']a'), ':next')
+    expect.equality(helpers.desc(child, 'n', '[a'), ':previous')
   end)
 
   it('jumps between functions with ]f, [f and ]F', function()

@@ -1,31 +1,10 @@
 local expect = MiniTest.expect
-local child = require('tests.helpers').new_config_neovim()
+local helpers = require('tests.helpers')
+local child = helpers.new_config_neovim()
 
 before_each(function() child.setup() end)
 
 teardown(function() child.stop() end)
-
-local function desc(mode, lhs)
-  return child.lua('local lhs, mode = ...; return vim.fn.maparg(lhs, mode, false, true).desc', { lhs, mode })
-end
-
--- Replace Snacks functions (by dotted path) with recorders of their arguments, so keymaps open nothing.
-local function record(paths)
-  child.lua(
-    [=[
-    _G.calls = {}
-    for _, path in ipairs(...) do
-      local parts = vim.split(path, '.', { plain = true })
-      local t = require('snacks')
-      for i = 1, #parts - 1 do t = t[parts[i]] end
-      t[parts[#parts]] = function(...) table.insert(_G.calls, { path, ... }) end
-    end
-  ]=],
-    { paths }
-  )
-end
-
-local function calls() return child.lua_get('_G.calls') end
 
 describe('snacks', function()
   it('enables only the chosen modules', function()
@@ -107,15 +86,15 @@ describe('snacks', function()
       { 't', '<C-_>', 'Terminal (Root Dir)' },
     }
     for _, m in ipairs(expected) do
-      expect.equality({ m[1], m[2], desc(m[1], m[2]) }, m)
+      expect.equality({ m[1], m[2], helpers.desc(child, m[1], m[2]) }, m)
     end
   end)
 
   it('opens the root pickers at root()', function()
     child.lua('require("util.root").get = function() return "/the/root" end')
-    record({ 'picker.pick', 'picker.recent' })
+    helpers.record_snacks(child, { 'picker.pick', 'picker.recent' })
     child.type_keys(' ff', ' /', ' sw', ' fr')
-    expect.equality(calls(), {
+    expect.equality(helpers.calls(child), {
       { 'picker.pick', 'files', { cwd = '/the/root' } },
       { 'picker.pick', 'grep', { cwd = '/the/root' } },
       { 'picker.pick', 'grep_word', { cwd = '/the/root' } },
@@ -124,9 +103,9 @@ describe('snacks', function()
   end)
 
   it('opens the cwd pickers without a root', function()
-    record({ 'picker.files', 'picker.grep', 'picker.recent' })
+    helpers.record_snacks(child, { 'picker.files', 'picker.grep', 'picker.recent' })
     child.type_keys(' fF', ' sG', ' fR')
-    expect.equality(calls(), {
+    expect.equality(helpers.calls(child), {
       { 'picker.files' },
       { 'picker.grep' },
       { 'picker.recent', { filter = { cwd = true } } },
@@ -136,9 +115,9 @@ describe('snacks', function()
   it('opens terminals at root() or the cwd', function()
     child.lua('require("util.root").get = function() return "/the/root" end')
     -- Snacks.terminal() is the module's __call, which forwards to terminal.toggle.
-    record({ 'terminal.toggle', 'terminal.focus' })
+    helpers.record_snacks(child, { 'terminal.toggle', 'terminal.focus' })
     child.type_keys(' ft', ' fT', '<C-/>')
-    expect.equality(calls(), {
+    expect.equality(helpers.calls(child), {
       { 'terminal.toggle', vim.NIL, { cwd = '/the/root' } },
       { 'terminal.toggle' },
       { 'terminal.focus', vim.NIL, { cwd = '/the/root' } },
@@ -146,13 +125,13 @@ describe('snacks', function()
   end)
 
   it('deletes buffers through bufdelete', function()
-    record({ 'bufdelete.delete', 'bufdelete.other', 'bufdelete.invisible' })
+    helpers.record_snacks(child, { 'bufdelete.delete', 'bufdelete.other', 'bufdelete.invisible' })
     child.type_keys(' bd', ' bo', ' bi')
-    expect.equality(calls(), { { 'bufdelete.delete' }, { 'bufdelete.other' }, { 'bufdelete.invisible' } })
+    expect.equality(helpers.calls(child), { { 'bufdelete.delete' }, { 'bufdelete.other' }, { 'bufdelete.invisible' } })
   end)
 
   it('leaves <C-/> to a sidekick CLI terminal, and focuses the root terminal elsewhere', function()
-    record({ 'terminal.focus' })
+    helpers.record_snacks(child, { 'terminal.focus' })
     local function press() return child.lua_get([[vim.fn.maparg('<C-/>', 't', false, true).callback()]]) end
     child.bo.filetype = 'sidekick_terminal'
     expect.equality(press(), '<C-/>')
@@ -171,14 +150,14 @@ describe('snacks', function()
   end)
 
   it('tells rename about renames and moves in the mini.files explorer', function()
-    record({ 'rename.on_rename_file' })
+    helpers.record_snacks(child, { 'rename.on_rename_file' })
     for _, event in ipairs({ 'MiniFilesActionRename', 'MiniFilesActionMove' }) do
       child.lua(
         [[vim.api.nvim_exec_autocmds('User', { pattern = ..., data = { from = '/tmp/a.lua', to = '/tmp/b.lua' } })]],
         { event }
       )
     end
-    expect.equality(calls(), {
+    expect.equality(helpers.calls(child), {
       { 'rename.on_rename_file', '/tmp/a.lua', '/tmp/b.lua' },
       { 'rename.on_rename_file', '/tmp/a.lua', '/tmp/b.lua' },
     })

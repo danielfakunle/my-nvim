@@ -50,4 +50,39 @@ function M.new_config_neovim()
   return child
 end
 
+-- The desc of the mode map for lhs, as buffer buf (default the current one) sees it.
+---@param child MiniTest.child
+---@param mode string
+---@param lhs string
+---@param buf? integer
+function M.desc(child, mode, lhs, buf)
+  return child.lua(
+    'local lhs, mode, buf = ...; return vim.api.nvim_buf_call(buf, function() return vim.fn.maparg(lhs, mode, false, true).desc end)',
+    { lhs, mode, buf or 0 }
+  )
+end
+
+-- Replace Snacks functions (by dotted path, e.g. 'picker.files') with recorders of their arguments, so keymaps open
+-- nothing. M.calls() returns what they recorded.
+---@param child MiniTest.child
+---@param paths string[]
+function M.record_snacks(child, paths)
+  child.lua(
+    [=[
+    _G.calls = {}
+    for _, path in ipairs(...) do
+      local parts = vim.split(path, '.', { plain = true })
+      local t = require('snacks')
+      for i = 1, #parts - 1 do t = t[parts[i]] end
+      t[parts[#parts]] = function(...) table.insert(_G.calls, { path, ... }) end
+    end
+  ]=],
+    { paths }
+  )
+end
+
+-- The calls recorded in the child's _G.calls, oldest first.
+---@param child MiniTest.child
+function M.calls(child) return child.lua_get('_G.calls') end
+
 return M

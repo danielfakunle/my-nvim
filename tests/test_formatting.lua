@@ -1,13 +1,10 @@
 local expect = MiniTest.expect
-local child = require('tests.helpers').new_config_neovim()
+local helpers = require('tests.helpers')
+local child = helpers.new_config_neovim()
 
 before_each(function() child.setup() end)
 
 teardown(function() child.stop() end)
-
-local function desc(mode, lhs)
-  return child.lua('local lhs, mode = ...; return vim.fn.maparg(lhs, mode, false, true).desc', { lhs, mode })
-end
 
 -- Define an in-process 'upper' formatter and register it for the 'text' filetype (so no external tool and no LSP is
 -- involved), then edit a temp text file holding `lines`.
@@ -199,8 +196,8 @@ end)
 
 describe('toggles', function()
   it('maps <leader>uf and <leader>uF', function()
-    expect.equality(desc('n', '<Space>uf'), 'Toggle Auto Format (Global)')
-    expect.equality(desc('n', '<Space>uF'), 'Toggle Auto Format (Buffer)')
+    expect.equality(helpers.desc(child, 'n', '<Space>uf'), 'Toggle Auto Format (Global)')
+    expect.equality(helpers.desc(child, 'n', '<Space>uF'), 'Toggle Auto Format (Buffer)')
   end)
 
   it('turns autoformat off and on globally, clearing the buffer override', function()
@@ -231,8 +228,8 @@ end)
 describe('format keys', function()
   it('maps <leader>cf and <leader>cF in normal and visual mode', function()
     for _, mode in ipairs({ 'n', 'x' }) do
-      expect.equality(desc(mode, '<Space>cf'), 'Format')
-      expect.equality(desc(mode, '<Space>cF'), 'Format Injected Langs')
+      expect.equality(helpers.desc(child, mode, '<Space>cf'), 'Format')
+      expect.equality(helpers.desc(child, mode, '<Space>cF'), 'Format Injected Langs')
     end
   end)
 

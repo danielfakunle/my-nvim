@@ -1,11 +1,10 @@
 local expect = MiniTest.expect
-local child = require('tests.helpers').new_config_neovim()
+local helpers = require('tests.helpers')
+local child = helpers.new_config_neovim()
 
 before_each(function() child.setup() end)
 
 teardown(function() child.stop() end)
-
-local function desc(lhs) return child.lua_get('vim.fn.maparg(..., "n", false, true).desc', { lhs }) end
 
 -- A project directory holding a file, made the cwd. Sessions go to a fresh directory, not deps/xdg.
 local function make_project()
@@ -52,10 +51,10 @@ describe('sessions', function()
   end)
 
   it('maps <leader>q*', function()
-    expect.equality(desc(' qs'), 'Restore Session')
-    expect.equality(desc(' qS'), 'Select Session')
-    expect.equality(desc(' ql'), 'Restore Last Session')
-    expect.equality(desc(' qd'), "Don't Save Current Session")
+    expect.equality(helpers.desc(child, 'n', ' qs'), 'Restore Session')
+    expect.equality(helpers.desc(child, 'n', ' qS'), 'Select Session')
+    expect.equality(helpers.desc(child, 'n', ' ql'), 'Restore Last Session')
+    expect.equality(helpers.desc(child, 'n', ' qd'), "Don't Save Current Session")
   end)
 
   it('writes the cwd session on exit when a listed buffer is a file', function()

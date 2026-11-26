@@ -1,20 +1,14 @@
 local expect = MiniTest.expect
-local child = require('tests.helpers').new_config_neovim()
+local helpers = require('tests.helpers')
+local child = helpers.new_config_neovim()
 
 before_each(function() child.setup() end)
 
 teardown(function() child.stop() end)
 
-local function desc(mode, lhs, buf)
-  return child.lua(
-    'local lhs, mode, buf = ...; return vim.api.nvim_buf_call(buf, function() return vim.fn.maparg(lhs, mode, false, true).desc end)',
-    { lhs, mode, buf or 0 }
-  )
-end
-
 local function expect_descs(expected, buf)
   for _, m in ipairs(expected) do
-    expect.equality({ m[1], m[2], desc(m[1], m[2], buf) }, m)
+    expect.equality({ m[1], m[2], helpers.desc(child, m[1], m[2], buf) }, m)
   end
 end
 

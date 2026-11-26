@@ -10,10 +10,6 @@ teardown(function()
   clean.stop()
 end)
 
-local function desc(mode, lhs)
-  return child.lua('local lhs, mode = ...; return vim.fn.maparg(lhs, mode, false, true).desc', { lhs, mode })
-end
-
 -- Highlighted text and its group in the current buffer, once mini.hipatterns has drawn `count` of them.
 local function highlights(count)
   -- update() draws through a timer and scheduled callbacks, so a read right after it can miss some keywords.
@@ -106,8 +102,8 @@ describe('TODO search', function()
   )
 
   it('maps <leader>st and <leader>sT', function()
-    expect.equality(desc('n', '<Space>st'), 'Todo')
-    expect.equality(desc('n', '<Space>sT'), 'Todo/Fix/Fixme')
+    expect.equality(helpers.desc(child, 'n', '<Space>st'), 'Todo')
+    expect.equality(helpers.desc(child, 'n', '<Space>sT'), 'Todo/Fix/Fixme')
   end)
 
   it('greps every keyword from root() with <leader>st', function()

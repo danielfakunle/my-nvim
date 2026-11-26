@@ -1,13 +1,10 @@
 local expect = MiniTest.expect
-local child = require('tests.helpers').new_config_neovim()
+local helpers = require('tests.helpers')
+local child = helpers.new_config_neovim()
 
 before_each(function() child.setup() end)
 
 teardown(function() child.stop() end)
-
-local function desc(mode, lhs)
-  return child.lua('local lhs, mode = ...; return vim.fn.maparg(lhs, mode, false, true).desc', { lhs, mode })
-end
 
 -- Every capability the LSP keymaps are gated on.
 local all_capabilities = {
@@ -228,7 +225,7 @@ describe('toggles', function()
       { 'n', '<Space>ub', 'Toggle Dark Background' },
     }
     for _, m in ipairs(expected) do
-      expect.equality({ m[1], m[2], desc(m[1], m[2]) }, m)
+      expect.equality({ m[1], m[2], helpers.desc(child, m[1], m[2]) }, m)
     end
   end)
 

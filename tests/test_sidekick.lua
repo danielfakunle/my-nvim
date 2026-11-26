@@ -1,13 +1,10 @@
 local expect = MiniTest.expect
-local child = require('tests.helpers').new_config_neovim()
+local helpers = require('tests.helpers')
+local child = helpers.new_config_neovim()
 
 before_each(function() child.setup() end)
 
 teardown(function() child.stop() end)
-
-local function desc(mode, lhs)
-  return child.lua('local lhs, mode = ...; return vim.fn.maparg(lhs, mode, false, true).desc', { lhs, mode })
-end
 
 -- Replace sidekick.cli functions with recorders of their arguments, so keymaps open no CLI.
 local function record(names)
@@ -22,8 +19,6 @@ local function record(names)
     { names }
   )
 end
-
-local function calls() return child.lua_get('_G.calls') end
 
 describe('sidekick', function()
   it('is set up for the CLI only: no NES, no Copilot status, no Copilot LSP', function()
@@ -55,7 +50,7 @@ describe('sidekick', function()
       { 'n', '<Space>ao', 'Sidekick opencode' },
     }
     for _, m in ipairs(expected) do
-      expect.equality({ m[1], m[2], desc(m[1], m[2]) }, m)
+      expect.equality({ m[1], m[2], helpers.desc(child, m[1], m[2]) }, m)
     end
     -- No NES keys.
     expect.equality(child.fn.maparg('<Tab>', 'n'), '')
@@ -65,7 +60,7 @@ describe('sidekick', function()
   it('calls sidekick.cli from the normal-mode keys', function()
     record({ 'focus', 'toggle', 'select', 'close', 'send', 'prompt' })
     child.type_keys('<C-.>', ' aa', ' as', ' ad', ' at', ' af', ' ap', ' ac', ' ao')
-    expect.equality(calls(), {
+    expect.equality(helpers.calls(child), {
       { 'focus' },
       { 'toggle' },
       { 'select', { filter = { installed = true } } },
@@ -81,6 +76,6 @@ describe('sidekick', function()
   it('sends the visual selection', function()
     record({ 'send' })
     child.type_keys('v', ' av')
-    expect.equality(calls(), { { 'send', { msg = '{selection}' } } })
+    expect.equality(helpers.calls(child), { { 'send', { msg = '{selection}' } } })
   end)
 end)

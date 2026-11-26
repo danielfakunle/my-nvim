@@ -1,13 +1,10 @@
 local expect = MiniTest.expect
-local child = require('tests.helpers').new_config_neovim()
+local helpers = require('tests.helpers')
+local child = helpers.new_config_neovim()
 
 before_each(function() child.setup() end)
 
 teardown(function() child.stop() end)
-
-local function desc(mode, lhs)
-  return child.lua('local lhs, mode = ...; return vim.fn.maparg(lhs, mode, false, true).desc', { lhs, mode })
-end
 
 -- Whether lhs is mapped buffer-locally in the current buffer.
 local function buffer_map(mode, lhs)
@@ -100,8 +97,8 @@ describe('lsp', function()
       expect.equality({ m[1], m[2], child.fn.maparg(m[2], m[1]) }, { m[1], m[2], '' })
     end
     -- Insert/select <C-s> is the core Save File map instead of signature help.
-    expect.equality(desc('i', '<C-S>'), 'Save File')
-    expect.equality(desc('s', '<C-S>'), 'Save File')
+    expect.equality(helpers.desc(child, 'i', '<C-S>'), 'Save File')
+    expect.equality(helpers.desc(child, 's', '<C-S>'), 'Save File')
   end)
 
   it('configures diagnostics', function()
@@ -158,7 +155,10 @@ describe('lsp', function()
       { 'n', '<M-p>', 'Prev Reference' },
     }
     for _, m in ipairs(expected) do
-      expect.equality({ m[1], m[2], desc(m[1], m[2]), buffer_map(m[1], m[2]) }, { m[1], m[2], m[3], true })
+      expect.equality(
+        { m[1], m[2], helpers.desc(child, m[1], m[2]), buffer_map(m[1], m[2]) },
+        { m[1], m[2], m[3], true }
+      )
     end
     expect.equality(child.cmd_capture('messages'), '')
   end)
@@ -166,8 +166,8 @@ describe('lsp', function()
   it('skips keys the server does not support', function()
     edit_file()
     attach_lsp({ hoverProvider = true, codeActionProvider = { codeActionKinds = { 'quickfix' } } })
-    expect.equality(desc('n', 'K'), 'Hover')
-    expect.equality(desc('n', '<Space>ca'), 'Code Action')
+    expect.equality(helpers.desc(child, 'n', 'K'), 'Hover')
+    expect.equality(helpers.desc(child, 'n', '<Space>ca'), 'Code Action')
     for _, lhs in ipairs({
       'gd',
       'gr',
@@ -243,7 +243,7 @@ describe('lsp', function()
     expect.equality(child.bo.filetype, 'python')
     attach_lsp({ documentHighlightProvider = true })
     child.lua('vim.wait(1000, function() return vim.fn.maparg("]]", "n", false, true).desc == "Next Reference" end)')
-    expect.equality(desc('n', ']]'), 'Next Reference')
+    expect.equality(helpers.desc(child, 'n', ']]'), 'Next Reference')
     child.lua('_G.jumps = {}; require("snacks").words.jump = function(...) table.insert(_G.jumps, { ... }) end')
     child.type_keys(']]', '2[[', '<M-n>', '<M-p>')
     expect.equality(child.lua_get('_G.jumps'), { { 1 }, { -2 }, { 1, true }, { -1, true } })

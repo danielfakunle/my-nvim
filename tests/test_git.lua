@@ -1,37 +1,16 @@
 local expect = MiniTest.expect
-local child = require('tests.helpers').new_config_neovim()
+local helpers = require('tests.helpers')
+local child = helpers.new_config_neovim()
 
 before_each(function() child.setup() end)
 
 teardown(function() child.stop() end)
 
-local function desc(mode, lhs)
-  return child.lua('local lhs, mode = ...; return vim.fn.maparg(lhs, mode, false, true).desc', { lhs, mode })
-end
-
 local function expect_descs(expected)
   for _, m in ipairs(expected) do
-    expect.equality({ m[1], m[2], desc(m[1], m[2]) }, m)
+    expect.equality({ m[1], m[2], helpers.desc(child, m[1], m[2]) }, m)
   end
 end
-
--- Replace Snacks functions (by dotted path) with recorders of their arguments, so keymaps open nothing.
-local function record(paths)
-  child.lua(
-    [=[
-    _G.calls = {}
-    for _, path in ipairs(...) do
-      local parts = vim.split(path, '.', { plain = true })
-      local t = require('snacks')
-      for i = 1, #parts - 1 do t = t[parts[i]] end
-      t[parts[#parts]] = function(...) table.insert(_G.calls, { path, ... }) end
-    end
-  ]=],
-    { paths }
-  )
-end
-
-local function calls() return child.lua_get('_G.calls') end
 
 -- A temp git repo with a committed five-line file whose third and fourth lines are then changed. Returns the file.
 local function make_repo()
@@ -119,7 +98,7 @@ describe('gitsigns', function()
   end)
 
   it('toggles the signs with <leader>uG', function()
-    expect.equality(desc('n', '<Space>uG'), 'Toggle Git Signs')
+    expect.equality(helpers.desc(child, 'n', '<Space>uG'), 'Toggle Git Signs')
     local signcolumn = 'require("gitsigns.config").config.signcolumn'
     expect.equality(child.lua_get(signcolumn), true)
     child.type_keys(' uG')
@@ -159,9 +138,9 @@ describe('snacks git', function()
   it('opens lazygit and the git log at the git root, or the cwd', function()
     child.lua('require("util.root").git = function() return "/the/repo" end')
     -- Snacks.lazygit() is the module's __call, which forwards to lazygit.open.
-    record({ 'lazygit.open', 'picker.git_log' })
+    helpers.record_snacks(child, { 'lazygit.open', 'picker.git_log' })
     child.type_keys(' gg', ' gG', ' gl', ' gL')
-    expect.equality(calls(), {
+    expect.equality(helpers.calls(child), {
       { 'lazygit.open', { cwd = '/the/repo' } },
       { 'lazygit.open' },
       { 'picker.git_log', { cwd = '/the/repo' } },
@@ -170,7 +149,7 @@ describe('snacks git', function()
   end)
 
   it('opens the git pickers', function()
-    record({
+    helpers.record_snacks(child, {
       'picker.git_log_line',
       'picker.git_log_file',
       'picker.git_diff',
@@ -180,7 +159,7 @@ describe('snacks git', function()
       'picker.gh_pr',
     })
     child.type_keys(' gb', ' gf', ' gd', ' gD', ' gs', ' gS', ' gi', ' gI', ' gp', ' gP')
-    expect.equality(calls(), {
+    expect.equality(helpers.calls(child), {
       { 'picker.git_log_line' },
       { 'picker.git_log_file' },
       { 'picker.git_diff' },
@@ -206,7 +185,7 @@ describe('snacks git', function()
       vim.fn.setreg = function(reg, value) table.insert(_G.calls, { 'setreg', reg, value }) end
     ]])
     child.type_keys(' gB', ' gY')
-    expect.equality(calls(), {
+    expect.equality(helpers.calls(child), {
       { 'gitbrowse.open' },
       { 'gitbrowse.open', false },
       { 'setreg', '+', 'https://example.com/x' },
