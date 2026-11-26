@@ -97,6 +97,7 @@ end
 ---@type config.Feature
 return {
   name = 'Git',
+  clues = { ['<Leader>g'] = 'git', ['<Leader>gh'] = 'hunks' },
   tools = {
     { 'lazygit', brew = 'lazygit', version = true },
     { 'gh', brew = 'gh', version = true, note = 'GitHub issue and PR pickers' },

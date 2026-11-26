@@ -88,4 +88,8 @@ local function setup()
 end
 
 ---@type config.Feature
-return { setup = setup }
+return {
+  -- Shared with core keymaps' <leader>qq.
+  clues = { ['<Leader>q'] = 'quit/session' },
+  setup = setup,
+}

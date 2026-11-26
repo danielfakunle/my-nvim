@@ -111,4 +111,4 @@ local function setup()
 end
 
 ---@type config.Feature
-return { setup = setup }
+return { clues = { gs = 'surround' }, setup = setup }

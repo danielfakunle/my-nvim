@@ -27,12 +27,10 @@ local function setup()
   local clue = require('mini.clue')
   local both = { 'n', 'x' }
 
-  local function groups(prefix, list)
-    local ret = {}
-    for keys, name in pairs(list) do
-      table.insert(ret, { mode = both, keys = prefix .. keys, desc = '+' .. name })
-    end
-    return ret
+  -- Group labels come from the Features' Declarations (config/features.lua), next to the keymaps they describe.
+  local groups = {}
+  for keys, label in pairs(require('config.features').clues()) do
+    table.insert(groups, { mode = both, keys = keys, desc = '+' .. label })
   end
 
   clue.setup({
@@ -55,20 +53,7 @@ local function setup()
       clue.gen_clues.registers(),
       clue.gen_clues.marks(),
       clue.gen_clues.square_brackets(),
-      groups('<Leader>', {
-        ['<Tab>'] = 'tabs',
-        a = 'ai',
-        b = 'buffer',
-        c = 'code',
-        f = 'file/find',
-        g = 'git',
-        gh = 'hunks',
-        q = 'quit/session',
-        s = 'search',
-        u = 'ui',
-        x = 'diagnostics/quickfix',
-      }),
-      groups('', { gs = 'surround' }),
+      groups,
     },
   })
 
@@ -91,4 +76,9 @@ local function setup()
 end
 
 ---@type config.Feature
-return { setup = setup }
+return {
+  -- <leader>u holds most of the ui toggles. Core keymaps (config/keymaps.lua) aren't a Feature, so their own
+  -- prefixes are labelled here, with mini.clue.
+  clues = { ['<Leader>u'] = 'ui', ['<Leader><Tab>'] = 'tabs', ['<Leader>x'] = 'diagnostics/quickfix' },
+  setup = setup,
+}

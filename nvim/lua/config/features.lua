@@ -7,6 +7,8 @@
 --   servers    { [vim.lsp.config name] = config table ({} for lspconfig's defaults) }, configured and enabled
 --   formatters { [filetype] = conform formatter names | 'oxfmt_rule' }, registered with the formatting module
 --   parsers    treesitter parsers, all installed in one call
+--   clues      { [keys] = label } mini.clue group labels for the prefixes it maps under (keys like '<Leader>g'),
+--              which ui.lua turns into mini.clue's groups. A prefix several Features map under is declared once.
 --   setup      the code that has to run (plugin setup() calls, keymaps, autocmds), after the rest is applied
 -- Every field is optional.
 
@@ -14,7 +16,7 @@ local M = {}
 
 -- LuaLS also sees this file through the deps/xdg/config/nvim symlink, so it counts every type here twice.
 ---@diagnostic disable-next-line: duplicate-doc-alias
----@alias config.Feature { name?: string, tools?: config.health.Tool[], servers?: table<string, vim.lsp.Config>, formatters?: table<string, string[] | 'oxfmt_rule'>, parsers?: string[], setup?: fun() }
+---@alias config.Feature { name?: string, tools?: config.health.Tool[], servers?: table<string, vim.lsp.Config>, formatters?: table<string, string[] | 'oxfmt_rule'>, parsers?: string[], clues?: table<string, string>, setup?: fun() }
 
 -- Order matters: snacks_core's Snacks.setup() before the modules using Snacks, completion (blink) before Lua's
 -- blink source, and formatting (conform's setup() rebuilds its table) before the Language features register
@@ -62,6 +64,18 @@ function M.parsers()
     end
   end
   return parsers
+end
+
+-- Every clue group label the Features declare, by keys.
+---@return table<string, string>
+function M.clues()
+  local clues = {} ---@type table<string, string>
+  for _, entry in ipairs(M.list()) do
+    for keys, label in pairs(entry.feature.clues or {}) do
+      clues[keys] = label
+    end
+  end
+  return clues
 end
 
 ---@param feature config.Feature

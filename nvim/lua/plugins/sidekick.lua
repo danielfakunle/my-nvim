@@ -37,6 +37,7 @@ end
 ---@type config.Feature
 return {
   name = 'AI (sidekick)',
+  clues = { ['<Leader>a'] = 'ai' },
   tools = {
     { 'claude', cask = 'claude-code', version = true, optional = true, note = 'Claude Code' },
     { 'opencode', brew = 'opencode', version = true, optional = true },

@@ -111,6 +111,8 @@ end
 ---@type config.Feature
 return {
   name = 'Core',
+  -- Shared with core keymaps (<leader>b, f), comments' and the LSP's <leader>s keys; most of each are its pickers.
+  clues = { ['<Leader>b'] = 'buffer', ['<Leader>f'] = 'file/find', ['<Leader>s'] = 'search' },
   tools = {
     { 'git', version = true, note = 'gitsigns, git pickers, vim.pack' },
     { 'rg', brew = 'ripgrep', version = true, note = 'Snacks grep picker' },

@@ -67,6 +67,51 @@ describe('feature list', function()
     })
   end)
 
+  it('collects every declared clue group label, without running a setup', function()
+    local clues = child.lua([[
+      package.preload['fake.a'] = function() return { clues = { ['<Leader>a'] = 'a things', gs = 'surround' } } end
+      package.preload['fake.b'] = function()
+        return { clues = { ['<Leader>b'] = 'b things' }, setup = function() error('setup ran') end }
+      end
+      package.preload['fake.none'] = function() return {} end
+      local features = require('config.features')
+      features.modules = { 'fake.a', 'fake.none', 'fake.b' }
+      return features.clues()
+    ]])
+    expect.equality(clues, { ['<Leader>a'] = 'a things', ['<Leader>b'] = 'b things', gs = 'surround' })
+  end)
+
+  -- Labels shared by several Features sit with one owner: <leader>c with the LSP (most code keys are its
+  -- buffer-local maps), <leader>s and <leader>b and <leader>f with snacks_core (its pickers), <leader>u with ui (its
+  -- toggles), <leader>q with sessions. Core keymaps (config/keymaps.lua) aren't a Feature, so ui, which owns
+  -- mini.clue, labels their own prefixes (<leader><Tab>, <leader>x).
+  it('has each clue group label declared by the one Feature that owns its prefix', function()
+    local owners = child.lua([[
+      local owners = {}
+      for _, entry in ipairs(require('config.features').list()) do
+        for keys, label in pairs(entry.feature.clues or {}) do
+          owners[keys] = owners[keys] or {}
+          table.insert(owners[keys], { entry.module, label })
+        end
+      end
+      return owners
+    ]])
+    expect.equality(owners, {
+      ['<Leader><Tab>'] = { { 'plugins.ui', 'tabs' } },
+      ['<Leader>a'] = { { 'plugins.sidekick', 'ai' } },
+      ['<Leader>b'] = { { 'plugins.snacks_core', 'buffer' } },
+      ['<Leader>c'] = { { 'plugins.lsp', 'code' } },
+      ['<Leader>f'] = { { 'plugins.snacks_core', 'file/find' } },
+      ['<Leader>g'] = { { 'plugins.git', 'git' } },
+      ['<Leader>gh'] = { { 'plugins.git', 'hunks' } },
+      ['<Leader>q'] = { { 'plugins.sessions', 'quit/session' } },
+      ['<Leader>s'] = { { 'plugins.snacks_core', 'search' } },
+      ['<Leader>u'] = { { 'plugins.ui', 'ui' } },
+      ['<Leader>x'] = { { 'plugins.ui', 'diagnostics/quickfix' } },
+      gs = { { 'plugins.editing', 'surround' } },
+    })
+  end)
+
   it('has each parser declared by the one Feature that owns it, treesitter only those no language owns', function()
     local owners = child.lua([[
       local owners = {}

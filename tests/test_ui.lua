@@ -181,6 +181,32 @@ describe('clue', function()
     expect.equality(drift.unused, {})
   end)
 
+  it('labels the groups the Features declare', function()
+    local result = child.lua([[
+      -- The labelled <Leader> and gs groups, wherever they sit in the (nestable) clue list. mini's gen_clues label
+      -- groups of their own (gr, zu, <C-w>g), outside these.
+      local function grouped(keys) return keys:find('^<Leader>') ~= nil or keys:find('^gs') ~= nil end
+      local groups = {}
+      local function walk(clues)
+        for _, clue in ipairs(clues) do
+          if clue.keys == nil then
+            walk(clue)
+          elseif grouped(clue.keys) and type(clue.desc) == 'string' and clue.desc:sub(1, 1) == '+' then
+            groups[clue.keys] = { clue.mode, clue.desc }
+          end
+        end
+      end
+      walk(MiniClue.config.clues)
+      local declared = {}
+      for keys, label in pairs(require('config.features').clues()) do
+        declared[keys] = { { 'n', 'x' }, '+' .. label }
+      end
+      return { groups = groups, declared = declared }
+    ]])
+    expect.no_equality(result.declared, {})
+    expect.equality(result.groups, result.declared)
+  end)
+
   it(
     'maps the triggers in the current buffer',
     function() expect.equality(child.lua_get('vim.fn.maparg(" ", "n", false, true).buffer'), 1) end

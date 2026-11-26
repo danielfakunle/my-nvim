@@ -122,4 +122,8 @@ local function setup()
 end
 
 ---@type config.Feature
-return { setup = setup }
+return {
+  -- Shared with core keymaps (<leader>cd) and formatting (<leader>cf, cF); most code keys are the LSP's.
+  clues = { ['<Leader>c'] = 'code' },
+  setup = setup,
+}
