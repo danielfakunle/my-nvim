@@ -55,6 +55,9 @@ local function setup()
       clue.gen_clues.square_brackets(),
       groups,
     },
+    window = {
+      delay = 300,
+    },
   })
 
   -- Buffer-local maps made later, with no hook to follow (Snacks' LSP keymaps, set after a debounce and again when a
