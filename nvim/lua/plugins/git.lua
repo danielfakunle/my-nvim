@@ -40,6 +40,11 @@ local function setup()
     bmap('n', '<leader>ghd', gitsigns.diffthis, 'Diff This')
     bmap('n', '<leader>ghD', function() gitsigns.diffthis('~') end, 'Diff This ~')
     bmap({ 'o', 'x' }, 'ih', ':<C-U>Gitsigns select_hunk<CR>', 'Select Hunk')
+
+    -- mini.clue's triggers (<Space>, ], [) are buffer-local <nowait> maps, which only skip 'timeoutlen' while
+    -- they're the newest buffer-local maps with their first key. gitsigns attaches after mini.clue has mapped the
+    -- buffer, so remake them.
+    require('mini.clue').ensure_buf_triggers(buf)
   end
 
   gitsigns.setup({

@@ -60,6 +60,16 @@ describe('gitsigns', function()
     })
   end)
 
+  -- mini.clue's triggers are buffer-local <nowait> maps, which only skip 'timeoutlen' while they're the newest
+  -- buffer-local maps with their first key: :nmap lists them first.
+  it("keeps mini.clue's triggers ahead of the hunk keys", function()
+    edit_attached(make_repo())
+    for _, keys in ipairs({ '<Space>', ']', '[' }) do
+      local first = child.cmd_capture('nmap ' .. keys):match('^%s*n%s+(%S+)')
+      expect.equality({ keys, first }, { keys, keys })
+    end
+  end)
+
   it('maps nothing in a buffer outside a git repo', function()
     expect.equality(child.fn.maparg(']h', 'n'), '')
     expect.equality(child.fn.maparg('<Space>ghs', 'n'), '')
