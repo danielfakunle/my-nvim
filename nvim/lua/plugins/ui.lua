@@ -57,6 +57,16 @@ local function setup()
     },
   })
 
+  -- Buffer-local maps made later, with no hook to follow (Snacks' LSP keymaps, set after a debounce and again when a
+  -- server registers a capability), push the triggers back: put them in front once Neovim is idle. Only in listed
+  -- buffers, the ones mini.clue maps itself.
+  vim.api.nvim_create_autocmd('CursorHold', {
+    group = vim.api.nvim_create_augroup('config_clue', { clear = true }),
+    callback = function(ev)
+      if vim.bo[ev.buf].buflisted then clue.ensure_buf_triggers(ev.buf) end
+    end,
+  })
+
   -- UI toggles. Autoformat (<leader>uf/uF) lives with formatting, gitsigns (<leader>uG) with git.
   local toggle = require('snacks.toggle')
   toggle.option('spell', { name = 'Spelling' }):map('<leader>us')

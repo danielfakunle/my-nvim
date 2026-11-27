@@ -204,6 +204,24 @@ describe('clue', function()
     expect.equality(result.groups, result.declared)
   end)
 
+  -- A trigger only skips 'timeoutlen' while it's the newest buffer-local map with its keys: :nmap lists it first.
+  ---@param keys string
+  local function first_nmap(keys) return child.cmd_capture('nmap ' .. keys):match('^%s*n%s+(%S+)') end
+
+  it('puts the triggers back in front of later buffer-local maps once idle', function()
+    edit_git_buffer_with_lsp()
+    child.cmd('doautocmd CursorHold')
+    for _, keys in ipairs({ '<Space>', 'g', ']', '[' }) do
+      expect.equality({ keys, first_nmap(keys) }, { keys, keys })
+    end
+  end)
+
+  it('leaves unlisted buffers without triggers once idle', function()
+    child.api.nvim_set_current_buf(child.api.nvim_create_buf(false, true))
+    child.cmd('doautocmd CursorHold')
+    expect.equality(child.fn.maparg(' ', 'n'), '')
+  end)
+
   it(
     'maps the triggers in the current buffer',
     function() expect.equality(child.lua_get('vim.fn.maparg(" ", "n", false, true).buffer'), 1) end
