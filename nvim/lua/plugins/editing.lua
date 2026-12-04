@@ -63,8 +63,8 @@ local function setup()
     return vim.uv.fs_stat(name) and name or nil
   end
 
-  map('n', '<leader>e', function() files.open(current_file()) end, { desc = 'Explorer (Directory of Current File)' })
-  map('n', '<leader>E', function() files.open(vim.uv.cwd()) end, { desc = 'Explorer (cwd)' })
+  map('n', '<leader>ee', function() files.open(current_file()) end, { desc = 'Explorer (Directory of Current File)' })
+  map('n', '<leader>eE', function() files.open(vim.uv.cwd()) end, { desc = 'Explorer (cwd)' })
 
   local function toggle_hidden()
     show_hidden = not show_hidden
@@ -111,4 +111,4 @@ local function setup()
 end
 
 ---@type config.Feature
-return { clues = { gs = 'surround' }, setup = setup }
+return { clues = { ['<Leader>e'] = 'explorer', gs = 'surround' }, setup = setup }

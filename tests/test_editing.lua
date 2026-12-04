@@ -104,33 +104,33 @@ describe('files', function()
     'maps the explorer keys',
     function()
       expect_descs({
-        { 'n', '<Space>e', 'Explorer (Directory of Current File)' },
-        { 'n', '<Space>E', 'Explorer (cwd)' },
+        { 'n', '<Space>ee', 'Explorer (Directory of Current File)' },
+        { 'n', '<Space>eE', 'Explorer (cwd)' },
       })
     end
   )
 
-  it('opens at the current file with <leader>e, or the cwd without one', function()
+  it('opens at the current file with <leader>ee, or the cwd without one', function()
     local dir = make_tree()
-    child.type_keys(' e')
+    child.type_keys(' ee')
     expect.equality(explorer_dir(), child.fn.getcwd())
     child.lua('MiniFiles.close()')
 
     child.cmd('edit ' .. dir .. '/sub/file')
-    child.type_keys(' e')
+    child.type_keys(' ee')
     expect.equality(explorer_dir(), dir .. '/sub')
   end)
 
-  it('opens at the cwd with <leader>E', function()
+  it('opens at the cwd with <leader>eE', function()
     local dir = make_tree()
     child.fn.chdir(dir)
     child.cmd('edit ' .. dir .. '/sub/file')
-    child.type_keys(' E')
+    child.type_keys(' eE')
     expect.equality(explorer_dir(), dir)
   end)
 
   it('maps the in-explorer keys', function()
-    child.type_keys(' E')
+    child.type_keys(' eE')
     expect_descs({
       { 'n', '<Right>', 'Go in entry' },
       { 'n', '<CR>', 'Go in entry plus' },
@@ -149,7 +149,7 @@ describe('files', function()
   it('toggles hidden files with g.', function()
     local dir = make_tree()
     child.fn.chdir(dir)
-    child.type_keys(' E')
+    child.type_keys(' eE')
     expect.equality(shows_hidden(), true)
     child.type_keys('g.')
     expect.equality(shows_hidden(), false)
@@ -160,7 +160,7 @@ describe('files', function()
   it('keeps hidden files hidden in the next explorer', function()
     local dir = make_tree()
     child.fn.chdir(dir)
-    child.type_keys(' E', 'g.')
+    child.type_keys(' eE', 'g.')
     child.lua('MiniFiles.close()')
     child.lua('MiniFiles.open(..., false)', { dir })
     expect.equality(shows_hidden(), false)
@@ -171,7 +171,7 @@ describe('files', function()
     child.cmd('edit ' .. dir .. '/sub/file')
     -- gc shares a prefix with the global gcc/gco/gcO, so it fires after 'timeoutlen'.
     child.o.timeoutlen = 10
-    child.type_keys(' e', 'gc')
+    child.type_keys(' ee', 'gc')
     -- Poll: the child is blocked (no RPC) until 'timeoutlen' resolves the mapping.
     local set = vim.wait(
       2000,
@@ -184,7 +184,7 @@ describe('files', function()
   it('opens the entry in a split with <C-w>v', function()
     local dir = make_tree()
     child.cmd('edit ' .. dir .. '/sub/file')
-    child.type_keys(' e', '<C-w>v')
+    child.type_keys(' ee', '<C-w>v')
     child.lua('MiniFiles.close()')
     expect.equality(#child.api.nvim_tabpage_list_wins(0), 2)
     expect.equality(child.api.nvim_buf_get_name(0), dir .. '/sub/file')

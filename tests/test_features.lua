@@ -114,6 +114,7 @@ describe('feature list', function()
         ['<Leader>a'] = { { 'plugins.sidekick', 'ai' } },
         ['<Leader>b'] = { { 'plugins.snacks_core', 'buffer' } },
         ['<Leader>c'] = { { 'plugins.lsp', 'code' } },
+        ['<Leader>e'] = { { 'plugins.editing', 'explorer' } },
         ['<Leader>f'] = { { 'plugins.snacks_core', 'file/find' } },
         ['<Leader>g'] = { { 'plugins.git', 'git' } },
         ['<Leader>gh'] = { { 'plugins.git', 'hunks' } },
