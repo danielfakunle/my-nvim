@@ -11,6 +11,13 @@ local function setup()
   require('sidekick').setup({
     nes = { enabled = false },
     copilot = { status = { enabled = false } },
+    cli = {
+      win = {
+        split = {
+          width = 0.4,
+        },
+      },
+    },
   })
 
   local map = vim.keymap.set
