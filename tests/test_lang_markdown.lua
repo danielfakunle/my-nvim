@@ -153,11 +153,11 @@ describe('mdx', function()
   )
 
   -- An unnamed buffer: no server has a root for it (markdown-oxide only takes markdown, tailwind needs a file).
-  it('comments with JSX comments, wraps and spell-checks', function()
+  it('comments with JSX comments, without wrap or spell', function()
     child.bo.filetype = 'mdx'
     expect.equality(child.bo.commentstring, '{/* %s */}')
-    expect.equality(child.wo.wrap, true)
-    expect.equality(child.wo.spell, true)
+    expect.equality(child.wo.wrap, false)
+    expect.equality(child.wo.spell, false)
     expect.equality(child.lua_get('#vim.lsp.get_clients({ bufnr = 0 })'), 0)
   end)
 end)

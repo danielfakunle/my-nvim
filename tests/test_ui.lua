@@ -253,6 +253,11 @@ describe('toggles', function()
     child.type_keys(' us')
     expect.equality(child.wo.spell, false)
 
+    child.type_keys(' uw')
+    expect.equality(child.wo.wrap, true)
+    child.type_keys(' uw')
+    expect.equality(child.wo.wrap, false)
+
     local tabline = child.o.showtabline
     child.type_keys(' uA')
     expect.equality(child.o.showtabline, 0)

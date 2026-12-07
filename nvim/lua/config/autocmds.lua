@@ -67,16 +67,6 @@ autocmd('FileType', {
   callback = function(ev) vim.bo[ev.buf].buflisted = false end,
 })
 
-autocmd('FileType', {
-  group = augroup('wrap_spell'),
-  pattern = { 'text', 'plaintex', 'typst', 'gitcommit', 'markdown', 'mdx' },
-  desc = 'Wrap and spell-check prose',
-  callback = function()
-    vim.opt_local.wrap = true
-    vim.opt_local.spell = true
-  end,
-})
-
 autocmd('BufWritePre', {
   group = augroup('auto_create_dir'),
   desc = 'Create missing parent directories on write',

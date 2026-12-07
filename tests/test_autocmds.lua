@@ -45,14 +45,13 @@ describe('autocmds', function()
     expect.equality(events('last_loc'), { 'BufReadPost' })
     expect.equality(events('close_with_q'), { 'FileType' })
     expect.equality(events('man_unlisted'), { 'FileType' })
-    expect.equality(events('wrap_spell'), { 'FileType' })
     expect.equality(events('auto_create_dir'), { 'BufWritePre' })
   end)
 
-  it('wraps and spell-checks prose', function()
+  it('leaves wrap and spell off in prose', function()
     child.bo.filetype = 'text' -- not markdown, whose server would start
-    expect.equality(child.wo.wrap, true)
-    expect.equality(child.wo.spell, true)
+    expect.equality(child.wo.wrap, false)
+    expect.equality(child.wo.spell, false)
   end)
 
   it('maps q in help-like buffers', function()
