@@ -34,6 +34,7 @@ M.modules = {
   'plugins.formatting',
   'plugins.sidekick',
   'plugins.sessions',
+  'plugins.starter',
   'plugins.lang.python',
   'plugins.lang.shell',
   'plugins.lang.typescript',

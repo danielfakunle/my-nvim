@@ -203,6 +203,7 @@ describe('feature list', function()
       'plugins.formatting',
       'plugins.sidekick',
       'plugins.sessions',
+      'plugins.starter',
     }) do
       expect.equality({ module, result.modules[module] }, { module, true })
     end
