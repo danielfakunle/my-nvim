@@ -7,6 +7,7 @@ local lockfile = 'nvim/nvim-pack-lock.json'
 -- (data only). Every plugin must be listed here, in config.pack and in the lockfile.
 local plugin_modules = {
   ['blink.cmp'] = 'blink.cmp',
+  ['catppuccin'] = 'catppuccin',
   ['conform.nvim'] = 'conform',
   ['friendly-snippets'] = { runtime = 'snippets/lua/lua.json' },
   ['gitsigns.nvim'] = 'gitsigns',
@@ -33,7 +34,14 @@ describe('startup', function()
     expect.equality(child.cmd_capture('messages'), '')
   end)
 
-  it('uses the built-in catppuccin colorscheme', function() expect.equality(child.g.colors_name, 'catppuccin') end)
+  it("uses the catppuccin plugin, transparent, with the flavour following 'background'", function()
+    for background, flavour in pairs({ light = 'latte', dark = 'mocha' }) do
+      child.o.background = background
+      expect.equality(child.g.colors_name, 'catppuccin-' .. flavour)
+      expect.equality(child.lua_get([[require('catppuccin').flavour]]), flavour)
+      expect.equality(child.lua_get([[vim.api.nvim_get_hl(0, { name = 'Normal' }).bg == nil]]), true)
+    end
+  end)
 
   it('lists the same plugins here, in config.pack and in the lockfile', function()
     -- vim.pack names a plugin after its repository, unless the spec names it.

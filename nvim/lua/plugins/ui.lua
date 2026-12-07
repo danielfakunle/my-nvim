@@ -1,5 +1,5 @@
 -- UI shell: mini.icons, mini.statusline, mini.tabline and mini.clue (all from mini.nvim), plus the
--- Snacks.toggle UI keymaps. Colours come from the built-in catppuccin. See "Keymap port from LazyVim".
+-- Snacks.toggle UI keymaps. Colours come from the catppuccin plugin (init.lua). See "Keymap port from LazyVim".
 
 local function setup()
   -- Icons. Plugins that ask for nvim-web-devicons get mini.icons' stand-in, built on first require.

@@ -10,5 +10,12 @@ require('config.autocmds')
 -- Every Feature, in order (config/features.lua).
 require('config.features').setup()
 
--- Neovim's built-in catppuccin: Latte when 'background' is light, Mocha when dark.
-vim.cmd.colorscheme('catppuccin')
+-- The catppuccin plugin: Latte when 'background' is light, Mocha when dark, with the terminal's background showing
+-- through. 'catppuccin-nvim' is the plugin's own name for it; plain 'catppuccin' is also Neovim's built-in.
+require('catppuccin').setup({
+  transparent_background = true,
+  float = {
+    transparent = true,
+  },
+})
+vim.cmd.colorscheme('catppuccin-nvim')

@@ -6,6 +6,7 @@ local M = {}
 -- Each entry names the Features that use it.
 ---@type (string|vim.pack.Spec)[]
 M.specs = {
+  { src = 'https://github.com/catppuccin/nvim', name = 'catppuccin' }, -- colorscheme (init.lua)
   'https://github.com/nvim-mini/mini.nvim', -- editing, textobjects, ui, comments, sessions
   'https://github.com/nvim-treesitter/nvim-treesitter', -- treesitter
   'https://github.com/folke/snacks.nvim', -- Snacks (snacks_core), and toggles, pickers and keymaps across Features
