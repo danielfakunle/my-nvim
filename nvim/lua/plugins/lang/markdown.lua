@@ -48,9 +48,18 @@ return {
     local render_markdown = require('render-markdown')
     render_markdown.setup({
       file_types = { 'markdown', 'mdx' },
-      code = { sign = false, width = 'block', right_pad = 1 },
-      heading = { sign = false, icons = {} },
-      checkbox = { enabled = false },
+      code = {
+        sign = false,
+        width = 'block',
+        right_pad = 1,
+        highlight = '',
+        highlight_border = '',
+        highlight_inline = '',
+      },
+      heading = { sign = false, position = 'inline', backgrounds = {} },
+      pipe_table = {
+        wrap = false,
+      },
     })
 
     require('snacks.toggle')({
